@@ -1,0 +1,63 @@
+Subject: [PATCH] amethyst: hide watermark settings entries
+
+Watermarks are unsupported on amethyst (see 0005). Do not offer settings
+that can no longer take effect:
+
+  * Settings > Photo: skip adding pref_camera_watermark_type_key to the
+    capture_watermark_setting category. The other entries in that
+    category (pref_cai_type_key) stay. registerPreferenceListener() and
+    updateValuePreference() already handle the missing preference.
+  * Settings > Video: addWatermarkPreference() returns at once, so
+    neither video_watermark_setting nor pref_camera_video_watermark_type_key
+    is added (the category holds nothing else).
+  * Top bar: s2/j0 (ComponentConfigCvType) reports no supported mode, so
+    the watermark shortcut and WatermarkSecondMenu are not offered.
+    F0.k1() (external watermark toggle) then returns early.
+
+The watermark editor activities stay in the APK, but nothing links to
+them any more.
+
+diff --git a/smali/com/android/camera/fragment/settings/CameraCamcorderPreferenceFragment.smali b/smali/com/android/camera/fragment/settings/CameraCamcorderPreferenceFragment.smali
+index c5ca8f79..41fef608 100644
+--- a/smali/com/android/camera/fragment/settings/CameraCamcorderPreferenceFragment.smali
++++ b/smali/com/android/camera/fragment/settings/CameraCamcorderPreferenceFragment.smali
+@@ -2044,6 +2044,9 @@
+ .method public addWatermarkPreference()V
+     .locals 4
+ 
++    # amethyst: watermarks are unsupported; add neither the video entry nor its category.
++    return-void
++
+     const-string/jumbo v0, "video_watermark_setting"
+ 
+     const/4 v1, -0x1
+diff --git a/smali/com/android/camera/fragment/settings/CameraCapturePreferenceFragment.smali b/smali/com/android/camera/fragment/settings/CameraCapturePreferenceFragment.smali
+index 85a9e5fd..7c39f0e2 100644
+--- a/smali/com/android/camera/fragment/settings/CameraCapturePreferenceFragment.smali
++++ b/smali/com/android/camera/fragment/settings/CameraCapturePreferenceFragment.smali
+@@ -1154,7 +1154,8 @@
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_0
++    # amethyst: watermarks are unsupported; never add the photo entry.
++    goto :cond_0
+ 
+     const v1, 0x7f1411ca
+ 
+diff --git a/smali/s2/j0.smali b/smali/s2/j0.smali
+index 5b159b33..77c9e0e4 100644
+--- a/smali/s2/j0.smali
++++ b/smali/s2/j0.smali
+@@ -275,6 +275,11 @@
+ .method public final isSupportMode(I)Z
+     .locals 0
+ 
++    # amethyst: hide the top-bar watermark (ComponentConfigCvType) item in every mode.
++    const/4 p0, 0x0
++    
++    return p0
++
+     invoke-static {p1}, Ls2/j0;->i(I)Z
+ 
+     move-result p0

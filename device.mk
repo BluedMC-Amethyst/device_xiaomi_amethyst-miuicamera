@@ -7,6 +7,15 @@
 # Inherit from the proprietary version
 $(call inherit-product, vendor/xiaomi/amethyst-miuicamera/amethyst-miuicamera-vendor.mk)
 
+# Camera 6.7 (EXTRACT_ONLY in proprietary-files.txt, declared in Android.bp)
+PRODUCT_PACKAGES += \
+    MiuiCamera \
+    MiuiCameraIconOverlay
+
+# Default grants: keep camera/microphone/media revocable
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/default-permissions-miuicamera.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/default-permissions/default-permissions-miuicamera.xml
+
 # Public libraries
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/public.libraries-xiaomi.txt:$(TARGET_COPY_OUT_SYSTEM)/etc/public.libraries-xiaomi.txt

@@ -1,0 +1,56 @@
+Subject: [PATCH] amethyst: disable watermarks at the source of truth
+
+Watermarks are intentionally unsupported on amethyst. MiCAM hands
+watermark assets to the MIVI HAL through the MiSys common service
+(vendor.xiaomi.hardware.misys.common), which amethyst does not ship.
+
+Rg/L.g() ("isWatermarkEnable") reads the watermark_enable preference for
+every watermark category (photo and video, regular and cloud). All the
+capture-path checks go through it: Zh/d.a() (used by Camera2Module,
+VideoModule, SuperMoon, Ambilight, ...), i.f1() and therefore
+i.v0()/v1(), bs/d.j(), and the MIVI watermark tag builders ja/d and Pp/c.
+Return false regardless of saved or migrated values, so:
+
+  * MIVITag.mType stays 0 for watermarks and initParams() never renders
+    watermark bitmaps or writes them via MiSys (zn/b);
+  * user toggles, settings migration (t6/U), intents (F0.k1) and cloud
+    defaults that call Rg/L.c(true) have no effect.
+
+z/S0() selects the special-edition "westcoast" watermark types and lets
+i.B0()/w0() return true before any other check; force it false as well.
+
+Nothing else changes: the regular capture/MIVI pipeline still builds its
+MIVITag and only the watermark bits are absent.
+
+diff --git a/smali/com/android/camera/data/data/z.smali b/smali/com/android/camera/data/data/z.smali
+index 017e98a7..79467a62 100644
+--- a/smali/com/android/camera/data/data/z.smali
++++ b/smali/com/android/camera/data/data/z.smali
+@@ -2010,6 +2010,11 @@
+ .method public static S0()Z
+     .locals 3
+ 
++    # amethyst: special-edition (westcoast) watermark types are unsupported.
++    const/4 v0, 0x0
++    
++    return v0
++
+     invoke-static {}, Lh2/a;->g()Lv2/O;
+ 
+     move-result-object v0
+diff --git a/smali_classes5/Rg/L.smali b/smali_classes5/Rg/L.smali
+index 9e839b8c..1bd7b8a1 100644
+--- a/smali_classes5/Rg/L.smali
++++ b/smali_classes5/Rg/L.smali
+@@ -829,6 +829,11 @@
+ .method public final g()Z
+     .locals 3
+ 
++    # amethyst: watermarks are unsupported; report every category disabled.
++    const/4 v0, 0x0
++    
++    return v0
++
+     iget-object v0, p0, LRg/L;->k:LRg/L$a;
+ 
+     invoke-virtual {v0}, LRg/L$a;->b()V

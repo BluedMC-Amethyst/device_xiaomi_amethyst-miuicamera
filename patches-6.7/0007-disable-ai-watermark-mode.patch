@@ -1,0 +1,45 @@
+Subject: [PATCH] amethyst: hide the AI Watermark capture mode
+
+Watermarks are intentionally unsupported on amethyst (see README.md and
+0005). The AI Watermark mode (module 0xcd) is a separate entry point. It
+renders AI-generated watermarks through the same MIVI/MiSys path, and its
+running state is also read by the MIVI tag builder (ComponentRunningAIWatermark
+sets bits in the capture tag).
+
+  * AIWaterModuleEntry.support() returns false, so the mode is never listed
+    or entered.
+  * w2/a.i() (AI watermark enabled) returns false, so a value restored
+    from old preferences or a backup cannot switch the feature on.
+
+No other mode is touched.
+
+diff --git a/smali/com/android/camera/features/mode/aiwatermark/AIWaterModuleEntry.smali b/smali/com/android/camera/features/mode/aiwatermark/AIWaterModuleEntry.smali
+index 926c7be4..3805e4c1 100644
+--- a/smali/com/android/camera/features/mode/aiwatermark/AIWaterModuleEntry.smali
++++ b/smali/com/android/camera/features/mode/aiwatermark/AIWaterModuleEntry.smali
+@@ -111,6 +111,10 @@
+ .method public support()Z
+     .locals 0
+ 
++    # amethyst: watermarks are unsupported; never offer the AI Watermark mode.
++    const/4 p0, 0x0
++    return p0
++
+     sget-boolean p0, LTe/b;->k:Z
+ 
+     sget-object p0, LTe/b$b;->a:LTe/b;
+diff --git a/smali/w2/a.smali b/smali/w2/a.smali
+index 2798e4d5..5450ff69 100644
+--- a/smali/w2/a.smali
++++ b/smali/w2/a.smali
+@@ -118,6 +118,10 @@
+     .annotation build Lcom/android/camera/jacoco/JacocoForceIgnore;
+     .end annotation
+ 
++    # amethyst: watermarks are unsupported; AI watermark is never enabled.
++    const/4 v0, 0x0
++    return v0
++
+     invoke-static {}, Lh2/a;->g()Lv2/O;
+ 
+     move-result-object v0

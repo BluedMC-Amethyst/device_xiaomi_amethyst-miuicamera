@@ -1,4 +1,15 @@
-product/priv-app/MiuiCamera/MiuiCamera.apk:system/priv-app/MiuiCamera/MiuiCamera.apk;OVERRIDES=Aperture,Snap,Camera2,GoogleCameraGo
+# APK: Camera 6.7.000070.0 selected via AMETHYST_MIUI_CAMERA_APK and patched
+# with patches-6.7 (see README.md). The stock amethyst app is only a placeholder.
+product/priv-app/MiuiCamera/MiuiCamera.apk:system/priv-app/MiuiCamera/MiuiCamera.apk;EXTRACT_ONLY;FILEGROUP=MiuiCamera-amethyst-apk
+
+# Xiaomi's camera extensions proxy (com.android.cameraextensions). It has the
+# same package and install path as AOSP's CameraExtensionsProxy, so give it its
+# own module name and override the AOSP module.
+system/app/CameraExtensionsProxy/CameraExtensionsProxy.apk:system/app/CameraExtensionsProxyXiaomi/CameraExtensionsProxyXiaomi.apk;OVERRIDES=CameraExtensionsProxy
+
+# Native libraries: amethyst stock system_ext. libcamera_algoup_jni matches
+# flourite OS3.0.306 (GNU build ID 4186ace3...), which runs Camera 6.7.
+# libcamera_mianode_jni is a different build with the same JNI exports.
 system_ext/lib64/libcamera_algoup_jni.xiaomi.so:system/lib64/libcamera_algoup_jni.xiaomi.so
 system_ext/lib64/libcamera_mianode_jni.xiaomi.so:system/lib64/libcamera_mianode_jni.xiaomi.so
 system_ext/lib64/libmicampostproc_client.so:system/lib64/libmicampostproc_client.so
