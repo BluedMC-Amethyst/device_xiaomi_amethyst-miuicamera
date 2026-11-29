@@ -17,6 +17,18 @@ from extract_utils.main import (
     ExtractUtilsModule,
 )
 
+from camera_apk_fixup import add_processing_service, restore_unchanged_dex
+from camera_apk_source import select_camera_apk
+import os
+
+# extract-utils uses git's changed-file list when it applies APK patches.
+# Some MiCAM file names contain Unicode, so turn off quoted paths for this
+# process and its children only, not in the user's global Git config.
+_git_config_count = int(os.environ.get('GIT_CONFIG_COUNT', '0'))
+os.environ[f'GIT_CONFIG_KEY_{_git_config_count}'] = 'core.quotepath'
+os.environ[f'GIT_CONFIG_VALUE_{_git_config_count}'] = 'false'
+os.environ['GIT_CONFIG_COUNT'] = str(_git_config_count + 1)
+
 namespace_imports = [
     'device/xiaomi/amethyst-miuicamera',
 ]
@@ -32,11 +44,20 @@ lib_fixups: lib_fixups_user_type = {
 }
 
 blob_fixups: blob_fixups_user_type = {
+    'system/priv-app/MiuiCamera/MiuiCamera.apk': blob_fixup()
+        .call(select_camera_apk)
+        .apktool_patch('patches-6.7')
+        .call(restore_unchanged_dex)
+        .call(add_processing_service)
+        .stripzip(),
+    # getANativeWindow() calls Surface::connect(int, const sp<SurfaceListener>&,
+    # bool) through vtable slot 0x158. In LineageOS 23.2/24.0 libgui that slot is
+    # detachNextBuffer(); connect() is at 0x150. Both JNI libraries carry the
+    # same call site (exactly one match each). See README.md.
     'system/lib64/libcamera_algoup_jni.xiaomi.so': blob_fixup()
-        .add_needed('libgui_shim_miuicamera.so')
         .sig_replace('08 AD 40 F9', '08 A9 40 F9'),
     'system/lib64/libcamera_mianode_jni.xiaomi.so': blob_fixup()
-        .add_needed('libgui_shim_miuicamera.so'),
+        .sig_replace('08 AD 40 F9', '08 A9 40 F9'),
     'system/lib64/libmicampostproc_client.so': blob_fixup()
         .remove_needed('libhidltransport.so'),
 }  # fmt: skip

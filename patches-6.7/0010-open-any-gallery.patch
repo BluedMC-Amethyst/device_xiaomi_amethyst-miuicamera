@@ -1,0 +1,97 @@
+Subject: [PATCH] amethyst: open photos in any gallery, not only MIUI Gallery
+
+The thumbnail next to the shutter, and the gallery button when there is no
+photo yet, launch intents aimed at com.miui.gallery (on some global builds
+com.google.android.apps.photos):
+
+  * F1/V2.a() builds com.android.camera.action.REVIEW (or the split-screen
+    variant) for the latest photo or video;
+  * bn/g.a() builds the same intent for the gallery-open manager;
+  * Camera's gotoGallery path starts com.miui.gallery.action.VIEW_EMPTY_PHOTO
+    or com.miui.gallery's MAIN activity when nothing has been taken yet.
+
+On LineageOS / Evolution X without MIUI Gallery, these resolve to nothing:
+the thumbnail does nothing, or a path without a catch throws
+ActivityNotFoundException.
+
+Pass each intent through com.xiaomi.camera.mivi.AmethystGallery.route()
+(compat/AmethystGallery.java, compiled into classes12.dex). If the targeted
+package is installed, the intent is returned unchanged, so MIUI Gallery keeps
+its editor and watermark tools. Otherwise it becomes ACTION_VIEW for the same
+content URI with its MIME type and read permission (or MAIN +
+CATEGORY_APP_GALLERY for the empty case), so the default gallery or the
+system app picker opens it: Glimpse, Google Photos, Fossify Gallery and
+others. If no gallery is installed at all, the system picker says so instead
+of the camera throwing.
+
+camera_manifest.add_gallery_queries() adds <queries> for VIEW image/* and
+video/* so these checks can see gallery apps on Android 11+.
+
+diff --git a/smali/F1/V2.smali b/smali/F1/V2.smali
+index 7c0d852b..994a3215 100644
+--- a/smali/F1/V2.smali
++++ b/smali/F1/V2.smali
+@@ -588,6 +588,15 @@
+ 
+     invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+ 
++    # amethyst: open any gallery when MIUI Gallery is not installed.
++    invoke-static {}, Lcom/xiaomi/camera/basic/Global;->getApplication()Landroid/app/Application;
++
++    move-result-object p0
++
++    invoke-static {p0, v1}, Lcom/xiaomi/camera/mivi/AmethystGallery;->route(Landroid/content/Context;Landroid/content/Intent;)Landroid/content/Intent;
++
++    move-result-object v1
++
+     return-object v1
+ .end method
+ 
+diff --git a/smali/com/android/camera/Camera.smali b/smali/com/android/camera/Camera.smali
+index 769ee95d..39321ae9 100644
+--- a/smali/com/android/camera/Camera.smali
++++ b/smali/com/android/camera/Camera.smali
+@@ -23301,6 +23301,11 @@
+ 
+     invoke-virtual {v0, v2}, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
+ 
++    # amethyst: fall back to the default gallery app without MIUI Gallery.
++    invoke-static {v7, v0}, Lcom/xiaomi/camera/mivi/AmethystGallery;->route(Landroid/content/Context;Landroid/content/Intent;)Landroid/content/Intent;
++
++    move-result-object v0
++
+     const-string v2, "from_MiuiCamera"
+ 
+     const/4 v4, 0x1
+@@ -23352,6 +23357,11 @@
+ 
+     invoke-virtual {v0, v2}, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
+ 
++    # amethyst: fall back to the default gallery app without MIUI Gallery.
++    invoke-static {v7, v0}, Lcom/xiaomi/camera/mivi/AmethystGallery;->route(Landroid/content/Context;Landroid/content/Intent;)Landroid/content/Intent;
++
++    move-result-object v0
++
+     if-nez p2, :cond_16
+ 
+     invoke-virtual {v7, v0}, Landroid/content/Context;->startActivity(Landroid/content/Intent;)V
+diff --git a/smali_classes5/bn/g.smali b/smali_classes5/bn/g.smali
+index c3d1ee5e..f6cb2193 100644
+--- a/smali_classes5/bn/g.smali
++++ b/smali_classes5/bn/g.smali
+@@ -542,6 +542,15 @@
+ 
+     invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+ 
++    # amethyst: open any gallery when MIUI Gallery is not installed.
++    invoke-static {}, Lcom/xiaomi/camera/basic/Global;->getApplication()Landroid/app/Application;
++
++    move-result-object p0
++
++    invoke-static {p0, v1}, Lcom/xiaomi/camera/mivi/AmethystGallery;->route(Landroid/content/Context;Landroid/content/Intent;)Landroid/content/Intent;
++
++    move-result-object v1
++
+     return-object v1
+ .end method
+ 

@@ -1,0 +1,59 @@
+Subject: [PATCH] amethyst: enable Short film (Vlog Pro)
+
+Short film (com.xiaomi.microfilm VlogProModuleEntry, mode 0xdb) is listed
+under More when the device profile answers v5() (Vlog Pro supported) true
+and e2() (micro-film template version) 2. redmi.CommonNote returns 2 for
+e2() and enables v5() for Darwin, a sibling Redmi Note. The Amethyst profile
+overrides both to off. Turn them back on for amethyst.
+
+Every other caller of v5()/e2() maps vlog modes (mode routing, feature
+names, favourites), so nothing outside the vlog modes changes. The old
+"VLOG" entries (MoreVVModuleEntry 0xd1, VlogModuleEntry 0xb3) need e2() == 1
+and stay hidden, as before.
+
+The Vlog Pro module device (E3/b with b == 1) asks the HAL for operating
+mode 0x800c, a Xiaomi vlog session that amethyst's profile never used and
+that the Xiaomi 14 HAL refused in houji-miuicamera-port's testing. Use the
+standard session (0) there instead, as houji-miuicamera-port does; template
+clips are still recorded segment by segment. Clone (E3/b with b == 0,
+0x80f8) is unchanged.
+
+diff --git a/smali/E3/b.smali b/smali/E3/b.smali
+index 6d07000f..38d6c412 100644
+--- a/smali/E3/b.smali
++++ b/smali/E3/b.smali
+@@ -51,7 +51,9 @@
+ 
+     packed-switch p0, :pswitch_data_0
+ 
+-    const p0, 0x800c
++    # amethyst: run Short film in the standard session (0) instead of the
++    # Vlog Pro session 0x800c, which amethyst's profile never enabled.
++    const/4 p0, 0x0
+ 
+     return p0
+ 
+diff --git a/smali_classes4/鍦鍪鍨錫鍨鍬錫鍡鍠鍳鍬鍦鍠錫鍄鍨鍠鍱鍭鍼鍶鍱.smali b/smali_classes4/鍦鍪鍨錫鍨鍬錫鍡鍠鍳鍬鍦鍠錫鍄鍨鍠鍱鍭鍼鍶鍱.smali
+index df325a5f..5973cf67 100644
+--- a/smali_classes4/鍦鍪鍨錫鍨鍬錫鍡鍠鍳鍬鍦鍠錫鍄鍨鍠鍱鍭鍼鍶鍱.smali
++++ b/smali_classes4/鍦鍪鍨錫鍨鍬錫鍡鍠鍳鍬鍦鍠錫鍄鍨鍠鍱鍭鍼鍶鍱.smali
+@@ -859,7 +859,8 @@
+ .method public final e2()I
+     .locals 0
+ 
+-    const/4 p0, 0x0
++    # amethyst: micro-film template version 2, as redmi.CommonNote; Vlog Pro needs 2.
++    const/4 p0, 0x2
+ 
+     return p0
+ .end method
+@@ -1211,7 +1212,8 @@
+ .method public final v5()Z
+     .locals 0
+ 
+-    const/4 p0, 0x0
++    # amethyst: offer Short film (Vlog Pro, mode 0xdb) like the Redmi Note family profile.
++    const/4 p0, 0x1
+ 
+     return p0
+ .end method

@@ -1,8 +1,47 @@
 //
-// Copyright (C) 2023 The LineageOS Project
+// Copyright (C) 2023-2026 The LineageOS Project
 //
 // SPDX-License-Identifier: Apache-2.0
 //
 
 soong_namespace {
+    imports: [
+        "vendor/xiaomi/amethyst-miuicamera",
+    ],
+}
+
+// Camera 6.7.000070.0, patched during extraction (see README.md).
+android_app_import {
+    name: "MiuiCamera",
+    owner: "xiaomi",
+    apk: ":MiuiCamera-amethyst-apk",
+    certificate: "platform",
+    privileged: true,
+    overrides: [
+        "Aperture",
+        "Snap",
+        "Camera",
+        "Camera2",
+        "GoogleCameraGo",
+    ],
+    optional_uses_libs: [
+        "miui-cameraopt",
+        "com.android.extensions.appfunctions",
+        "androidx.window.extensions",
+        "androidx.window.sidecar",
+    ],
+    enforce_uses_libs: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+// Adaptive, themeable (monochrome) launcher icon. The camera declares nothing
+// overlayable, so the overlay must be preinstalled and target an SDK before 29.
+runtime_resource_overlay {
+    name: "MiuiCameraIconOverlay",
+    sdk_version: "28",
+    manifest: "overlay/MiuiCameraIconOverlay/AndroidManifest.xml",
+    resource_dirs: ["overlay/MiuiCameraIconOverlay/res"],
+    product_specific: true,
 }

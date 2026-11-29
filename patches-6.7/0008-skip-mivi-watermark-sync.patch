@@ -1,0 +1,46 @@
+Subject: [PATCH] amethyst: do not sync watermark data to MIVI
+
+W8/h.a() (initCloudWatermarkData) runs at every camera start. It first
+copies the bundled watermark assets into app storage and loads the local
+watermark state. That part is kept, because the settings code reads it.
+Then it pushes the data to the vendor MIVI pipeline:
+
+  * watermark/a.m0() (sendDataToMivi) copies every watermark asset to
+    /data/vendor/camera/watermarks through the MiSys common service.
+  * watermark/a.n0() builds the MIVI watermark layout JSON and copies it
+    there the same way.
+
+amethyst does not ship MiSys (no VINTF entry, no hypsys_vendor) and will
+not, because it is only needed for watermarks. Without the service, the
+zn/b client already returns null/false. So these calls do nothing except
+render bitmaps and JSON at startup and fill logcat with MiSys errors.
+Both methods now return at once. They are also called from watermark
+settings screens, which are hidden by 0006, so all callers are covered.
+
+Capture-time watermark generation is already off: with 0005, MIVI
+watermark tags keep mType == 0 and never render or write data.
+
+diff --git a/smali_classes5/com/xiaomi/cam/watermark/a.smali b/smali_classes5/com/xiaomi/cam/watermark/a.smali
+index 11ad9dd5..ceb3cc41 100644
+--- a/smali_classes5/com/xiaomi/cam/watermark/a.smali
++++ b/smali_classes5/com/xiaomi/cam/watermark/a.smali
+@@ -7909,6 +7909,9 @@
+ .method public final m0()V
+     .locals 10
+ 
++    # amethyst: watermarks are unsupported; do not copy watermark assets to MIVI through MiSys.
++    return-void
++
+     iget-object v0, p0, Lcom/xiaomi/cam/watermark/a;->e:Ljava/lang/ref/WeakReference;
+ 
+     invoke-virtual {v0}, Ljava/lang/ref/Reference;->get()Ljava/lang/Object;
+@@ -8214,6 +8217,9 @@
+ .method public final n0()V
+     .locals 24
+ 
++    # amethyst: watermarks are unsupported; do not build or send the MIVI watermark layout.
++    return-void
++
+     move-object/from16 v0, p0
+ 
+     iget-boolean v1, v0, Lcom/xiaomi/cam/watermark/a;->b:Z
