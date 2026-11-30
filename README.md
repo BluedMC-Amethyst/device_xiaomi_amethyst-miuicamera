@@ -134,7 +134,7 @@ The extractor:
 The vendor repository stores the result as `MiuiCamera.part_*` (26214400-byte
 chunks, marked binary in `.gitattributes`). `vendorsetup.sh` joins them when
 `MiuiCamera.apk` is missing or older than any part. The current parts join
-to SHA-256 `61a4561aa75113b3e1cdfaca73bee8e8706245120de938e2453cae6316ef79e1`.
+to SHA-256 `f9fb4c32af14b41b0ab32e28a4445976b79baaddfc522019bb3094dd2e5cf4a1`.
 `MiuiCamera.apk` itself is declared in this repository's `Android.bp` (via
 the `MiuiCamera-amethyst-apk` filegroup) because it is `EXTRACT_ONLY`.
 
@@ -167,8 +167,9 @@ Each patch carries its own rationale in its header.
 | 0008 | Do not copy watermark assets or layout to MIVI via MiSys at startup (`watermark/a.m0()/n0()`) | amethyst |
 | 0009 | Short film (Vlog Pro, mode 219) under More, in the standard session | amethyst, after houji-miuicamera-port |
 | 0010 | Open photos in any gallery when MIUI Gallery is not installed | amethyst, idea from onyx-miuicamera |
+| 0011 | Hide the untranslated "权限受限，请联系研发" (permission restricted, contact R&D) developer toast | amethyst |
 
-0005-0010 only change `classes.dex`, `classes4.dex` and `classes5.dex`, which
+0005-0011 only change `classes.dex`, `classes4.dex` and `classes5.dex`, which
 the extractor already rebuilds. All other camera features, modes and the MIVI photo
 processing pipeline are unchanged.
 
