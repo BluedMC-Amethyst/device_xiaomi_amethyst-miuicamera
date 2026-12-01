@@ -136,7 +136,7 @@ The extractor:
 The vendor repository stores the result as `MiuiCamera.part_*` (26214400-byte
 chunks, marked binary in `.gitattributes`). `vendorsetup.sh` joins them when
 `MiuiCamera.apk` is missing or older than any part. The current parts join
-to SHA-256 `84e87aa297d86ca64e6e6a772bd280788cff387b917b06bc427b6204d657549f`.
+to SHA-256 `02d96332131f3a9bc8ae9b1b6efc90ec001bb46e3a05827f41d168e14c8d3c87`.
 `MiuiCamera.apk` itself is declared in this repository's `Android.bp` (via
 the `MiuiCamera-amethyst-apk` filegroup) because it is `EXTRACT_ONLY`.
 
@@ -175,6 +175,7 @@ Each patch carries its own rationale and the 6.7 -> 6.8 class names in its heade
 | 0014 | Hide video filters whose colour table the firmware doesn't ship | houji, amethyst LUT path |
 | 0015 | Fix HEIF saving with frame watermarks | houji |
 | 0016 | Save JPEG photos as Ultra HDR (estimated gain map) | houji |
+| 0017 | Lens switching while recording on Global (ultra-wide <-> wide) | amethyst |
 
 "houji" is [spundone/houji-miuicamera-port](https://github.com/spundone/houji-miuicamera-port)
 (MIT, © 2026 spundone), aosp/patches/6.8.002090.2 at `0d105b94`. Its patches
@@ -191,6 +192,18 @@ nothing, and 6.8's code path is the same.
 | --- | --- | --- |
 | `persist.vendor.camera.amethyst.ultrahdr` | on | `false` saves plain JPEGs (no gain map) |
 | `debug.xcam17.heic_ultrahdr` | off | also add a gain map to HEIF photos (experimental) |
+
+## Lens switching while recording
+
+Video switches lenses mid-recording only on the HAL's video SAT camera (role
+62), and only at the qualities in its `com.xiaomi.videosat.supportedRange`
+mask. Both amethyst variants report `0x303` there (720p and 1080p30, SDR and
+HDR). On Global, `camxoverridesettings_global.txt` sets `filterRoleId=60|62`,
+which removes role 62 from the ultra-wide + wide logical camera (id 4,
+physical `[2 0]`), so the app never found a video SAT camera. Patch 0017 falls
+back to that role 60 camera when it reports the video SAT range. 1080p60 and
+4K stay single-lens, as on CN/India. The `DXG*` settings in the same file are
+the 200MP sensor's dual-gain HDR modes and don't affect lens switching.
 
 ## Short film
 
@@ -218,7 +231,7 @@ monochrome layer. The vector layers come from houji-miuicamera-port (MIT).
 ## Not ported from houji
 
 These depend on houji's lens tables, Xiaomi 14 HAL masks or HyperOS pieces:
-Fastshot / Street, lens switching while recording, Dolby Vision, the Leica
+Fastshot / Street, Dolby Vision, the Leica
 looks and Essential Moment, UHD, saliency, consent regions and the style
 script. The profile gates are left as 6.7's amethyst profile had them. To see
 what amethyst's HAL offers:
@@ -238,5 +251,8 @@ adb shell dumpsys media.camera | grep -E 'stylizationTypeMask|legendMode|streetF
   0010), pro, document, short video and short film.
 * Ultra HDR photos in Google Photos and the HEIF + frame watermark case.
 * Haptics, video filters, front 60 fps with the fill light.
+* Global: 0.6x <-> 1x while recording at 720p / 1080p30 (patch 0017). If the
+  HAL refuses it, the log shows `getVideoSatSupportedQualities` and the
+  session error.
 * Camera extensions through `CameraExtensionsProxyXiaomi`.
 * The themed icon.
