@@ -1,0 +1,29 @@
+Subject: [PATCH] amethyst: enable Short film (Vlog Pro)
+
+Short film (com.xiaomi.microfilm VlogProModuleEntry, mode 0xdb) is listed
+under More when the profile answers m3() (Vlog Pro supported) true and
+k1() (micro-film template version) 2. 0001's Amethyst profile already
+carries 6.7's patched values for both.
+
+The Vlog Pro module device asks the HAL for operating mode 0x800c, a
+Xiaomi vlog session that amethyst's profile never used. Use the standard
+session (0) instead, as houji-miuicamera-port does; template clips are
+still recorded segment by segment.
+
+6.8 name: com/xiaomi/microfilm/vlogpro/mode/c (6.7 E3/b with b == 1).
+
+diff --git a/smali_classes2/com/xiaomi/microfilm/vlogpro/mode/c.smali b/smali_classes2/com/xiaomi/microfilm/vlogpro/mode/c.smali
+index 559ef35479997187965950747b8db219a666bad4..41c5c20a0e338021ab986b6bf64939079225ded3 100644
+--- a/smali_classes2/com/xiaomi/microfilm/vlogpro/mode/c.smali
++++ b/smali_classes2/com/xiaomi/microfilm/vlogpro/mode/c.smali
+@@ -15,7 +15,9 @@
+ .method public final i(Ly3/u;)I
+     .locals 0
+ 
+-    const p0, 0x800c
++    # amethyst: run Short film in the standard session (0) instead of the
++    # Vlog Pro session 0x800c, which amethyst's profile never enabled.
++    const/4 p0, 0x0
+ 
+     return p0
+ .end method

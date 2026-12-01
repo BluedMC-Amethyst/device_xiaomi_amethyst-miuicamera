@@ -1,0 +1,5 @@
+# Watermark file sync for Camera 6.8 (see misys/service.cpp).
+service vendor.misys-amethyst /vendor/bin/hw/vendor.xiaomi.hardware.misys-service.amethyst
+    class hal
+    user system
+    group system camera cameraserver

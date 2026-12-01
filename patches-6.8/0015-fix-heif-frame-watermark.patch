@@ -1,0 +1,38 @@
+Subject: [PATCH] amethyst: fix HEIF saving with frame watermarks
+
+Now that watermarks work again (vendor MiSys service, see README.md):
+a frame watermark covers nothing, so there is no sub-image, but the remover
+info is still set and the HEIF saver crashes building it. For HEIF, drop
+the remover info when there is no sub-image. JPEG keeps it.
+
+Ported from houji-miuicamera-port (MIT, (c) 2026 spundone): patch "watermark-subimage"
+of aosp/patches/6.8.002090.2/patches.json, applied with its xcampatch.py.
+The helper is compat/dev/spundone/xcam17/aosp/Photo.java.
+
+diff --git a/smali_classes3/U8/d.smali b/smali_classes3/U8/d.smali
+index cddac48f0d53f17d2da7a8e21bb67a2cd90f45ce..35082ba03d3b4afc013ebe1b3ad14327fd64302f 100644
+--- a/smali_classes3/U8/d.smali
++++ b/smali_classes3/U8/d.smali
+@@ -299,6 +299,22 @@
+ .end method
+ 
+ .method public final f(Lzi/a;ZI)Lzi/f;
++    .locals 8
++
++    invoke-direct/range {p0 .. p3}, LU8/d;->f$xcam(Lzi/a;ZI)Lzi/f;
++    move-result-object v0
++    move-object/16 v3, v0
++    move-object/16 v4, p1
++    move/16 v5, p2
++    const-string/jumbo v6, "s"
++    const-string/jumbo v7, "t"
++    invoke-static/range {v3 .. v7}, Ldev/spundone/xcam17/aosp/Photo;->afterWatermark(Ljava/lang/Object;Ljava/lang/Object;ZLjava/lang/String;Ljava/lang/String;)Ljava/lang/Object;
++    move-result-object v0
++    check-cast v0, Lzi/f;
++    return-object v0
++.end method
++
++.method private final f$xcam(Lzi/a;ZI)Lzi/f;
+     .locals 24
+ 
+     move-object/from16 v0, p1

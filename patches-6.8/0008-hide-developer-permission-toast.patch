@@ -1,0 +1,25 @@
+Subject: [PATCH] amethyst: hide the "contact R&D" permission toast
+
+At startup the camera checks Xiaomi's signing certificate and whether it
+can write into the MIVI LUT directory. When both fail it sends message 13
+to the ActivityBase handler (com/android/camera/a$c), which shows the
+untranslated string permission_error ("permission restricted, please
+contact R&D"). It is only a diagnostic; filters and capture work with it
+showing. The handler now ignores message 13.
+
+diff --git a/smali/com/android/camera/a$c.smali b/smali/com/android/camera/a$c.smali
+index 46b7e537bbdbc1f0bc11a9568ac806c2d3a9bac1..17ceb45477eb8f274ba3a3be57a0b5fc598dde32 100644
+--- a/smali/com/android/camera/a$c.smali
++++ b/smali/com/android/camera/a$c.smali
+@@ -79,10 +79,7 @@
+     goto/16 :goto_1
+ 
+     :pswitch_1
+-    const v0, 0x7f140ce1
+-
+-    invoke-static {v3, v0}, LE1/l5;->g(Landroid/app/Activity;I)V
+-
++    # amethyst: do not show the untranslated "permission restricted, contact R&D" developer toast.
+     return-void
+ 
+     :pswitch_2

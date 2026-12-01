@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    mipmap/fl6 is the launcher icon of Camera 6.7.000070.0. The app ships only
+    mipmap/fj5 is the launcher icon of Camera 6.8.002090.2 (6.7 called it fl6). The app ships only
     density-specific WebP files, so override every density with an adaptive icon
     that has a monochrome layer (themed icons on Android 13+, including Material 3
     Expressive launchers).

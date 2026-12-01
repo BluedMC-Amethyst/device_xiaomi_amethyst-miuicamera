@@ -1,0 +1,35 @@
+Subject: [PATCH] amethyst: run Short video in the standard session
+
+Short video (MiLive) asks for operating mode 0x8004, a HyperOS video use
+case that needs a recording stream; without it the preview fails to start.
+Wrap module/t.getOperatingMode() so MiLive and Vlog Pro use the standard
+session (0).
+
+Ported from houji-miuicamera-port (MIT, (c) 2026 spundone): patch "short-video"
+of aosp/patches/6.8.002090.2/patches.json, applied with its xcampatch.py.
+The helper is compat/dev/spundone/xcam17/aosp/Modes.java.
+
+diff --git a/smali/com/android/camera/module/t.smali b/smali/com/android/camera/module/t.smali
+index eb501991410fce45d48d81011d88958369094f09..e862ebfaf1047efce1facb02fce2af9e8a323c0d 100644
+--- a/smali/com/android/camera/module/t.smali
++++ b/smali/com/android/camera/module/t.smali
+@@ -5650,6 +5650,19 @@
+ .end method
+ 
+ .method public getOperatingMode()I
++    .locals 6
++
++    invoke-direct/range {p0 .. p0}, Lcom/android/camera/module/t;->getOperatingMode$xcam()I
++    move-result v0
++    move/16 v3, v0
++    move-object/16 v4, p0
++    const-string/jumbo v5, "mOperatingMode"
++    invoke-static/range {v3 .. v5}, Ldev/spundone/xcam17/aosp/Modes;->operatingMode(ILjava/lang/Object;Ljava/lang/String;)I
++    move-result v0
++    return v0
++.end method
++
++.method private getOperatingMode$xcam()I
+     .locals 2
+ 
+     iget-object v0, p0, Lcom/android/camera/module/t;->mModuleDevice:Ly3/s;

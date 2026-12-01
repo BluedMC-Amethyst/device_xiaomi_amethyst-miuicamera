@@ -7,15 +7,18 @@ permissions, AppOps and sensor privacy checks remain in force.
 
 Reject stale receiver callbacks before acquiring/detaching an image from a
 closed/error session, including the null-image case. Do not swallow processing
-errors from an otherwise live session.
+errors from an otherwise live session. MockCameraImageReceiver's state values
+are unchanged from 6.7.
 
-Target: pinned Camera 6.7.000070.0 base (see camera_apk_source.py).
+MIVI moved from smali_classes5 to smali_classes8 in 6.8.
 
-diff --git a/smali_classes5/com/xiaomi/camera/mivi/MIVICaptureManager.smali b/smali_classes5/com/xiaomi/camera/mivi/MIVICaptureManager.smali
---- a/smali_classes5/com/xiaomi/camera/mivi/MIVICaptureManager.smali
-+++ b/smali_classes5/com/xiaomi/camera/mivi/MIVICaptureManager.smali
-@@ -120,3 +120,13 @@
-     invoke-virtual/range {v0 .. v6}, Lcom/xiaomi/camera/mivi/MIVICaptureManagerImpl;->addAll(JLjava/lang/String;Ldi/s;Lcom/xiaomi/camera/mivi/MIVICaptureManager$FinalPictureListener;Ljava/lang/String;)V
+diff --git a/smali_classes8/com/xiaomi/camera/mivi/MIVICaptureManager.smali b/smali_classes8/com/xiaomi/camera/mivi/MIVICaptureManager.smali
+index 517c9c3b14e2d92dfb21e9ad229dbebd39e30db8..4bda4d01c26548e0f185b69c0b70a69ef6807dfd 100644
+--- a/smali_classes8/com/xiaomi/camera/mivi/MIVICaptureManager.smali
++++ b/smali_classes8/com/xiaomi/camera/mivi/MIVICaptureManager.smali
+@@ -121,6 +121,16 @@
+ 
+     invoke-virtual/range {v0 .. v6}, Lcom/xiaomi/camera/mivi/MIVICaptureManagerImpl;->addAll(JLjava/lang/String;LSh/t;Lcom/xiaomi/camera/mivi/MIVICaptureManager$FinalPictureListener;Ljava/lang/String;)V
  
 +    invoke-static {}, Lcom/xiaomi/camera/mivi/MIVISDKConfig;->getInstance()Lcom/xiaomi/camera/mivi/MIVISDKConfig;
 +
@@ -28,10 +31,13 @@ diff --git a/smali_classes5/com/xiaomi/camera/mivi/MIVICaptureManager.smali b/sm
 +    invoke-static {v0}, Lcom/xiaomi/camera/mivi/AmethystProcessingService;->start(Landroid/content/Context;)V
 +
      return-void
-diff --git a/smali_classes5/com/xiaomi/camera/mivi/qcom/MockCameraImageReceiver.smali b/smali_classes5/com/xiaomi/camera/mivi/qcom/MockCameraImageReceiver.smali
---- a/smali_classes5/com/xiaomi/camera/mivi/qcom/MockCameraImageReceiver.smali
-+++ b/smali_classes5/com/xiaomi/camera/mivi/qcom/MockCameraImageReceiver.smali
-@@ -1160,7 +1160,26 @@
+ .end method
+ 
+diff --git a/smali_classes8/com/xiaomi/camera/mivi/qcom/MockCameraImageReceiver.smali b/smali_classes8/com/xiaomi/camera/mivi/qcom/MockCameraImageReceiver.smali
+index 72c8f3078c51766a5277e6ed268747e90fd68a49..10ad7d8e925bc86238bd4a3b4fb32fba559caa55 100644
+--- a/smali_classes8/com/xiaomi/camera/mivi/qcom/MockCameraImageReceiver.smali
++++ b/smali_classes8/com/xiaomi/camera/mivi/qcom/MockCameraImageReceiver.smali
+@@ -1160,9 +1160,28 @@
  .method private synthetic lambda$createCaptureSession$0(ILandroid/media/ImageReader;)V
      .locals 8
  
@@ -58,8 +64,9 @@ diff --git a/smali_classes5/com/xiaomi/camera/mivi/qcom/MockCameraImageReceiver.
 +
 +    if-eqz v0, :amethyst_no_image
  
-@@ -1244,5 +1263,17 @@
-     :cond_0
+     iget-object v1, p0, Lcom/xiaomi/camera/mivi/qcom/MockCameraImageReceiver;->TAG:Ljava/lang/String;
+ 
+@@ -1236,6 +1255,18 @@
      invoke-direct {p0, v0, p1}, Lcom/xiaomi/camera/mivi/qcom/MockCameraImageReceiver;->join(Landroid/media/Image;I)V
  
      return-void
@@ -76,3 +83,5 @@ diff --git a/smali_classes5/com/xiaomi/camera/mivi/qcom/MockCameraImageReceiver.
 +    :amethyst_no_image
 +    return-void
  .end method
+ 
+ .method private logInfo(Ljava/lang/String;)V

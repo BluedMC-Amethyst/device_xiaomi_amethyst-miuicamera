@@ -1,0 +1,53 @@
+Subject: [PATCH] amethyst: release temporary auto-brightness adjustments on AOSP
+
+Zero is a valid temporary adjustment, not a release value on AOSP. Leaving
+it installed keeps brightnessIsTemporary true and bypasses brightness ramps
+even after Camera has lost focus. Pass Float.NaN when releasing the boost,
+including the existing exception-cleanup path. Preserve the active 0.5 boost,
+the app's zero-valued bookkeeping and the window-based screen flash.
+
+6.8 names: E1/A3 and E1/K3 (6.7 F1/x2 and F1/L2). 6.8 adds a third release
+path, s6/u (updateBrightnessInAutoMode(0)), which gets the same fix.
+
+diff --git a/smali/E1/A3.smali b/smali/E1/A3.smali
+index c0dabb88a19161dd293b8b01a9f800bd7a9142b3..e2a0fe4578ccf7ee5e81fbfbfd1f8cf901869b68 100644
+--- a/smali/E1/A3.smali
++++ b/smali/E1/A3.smali
+@@ -286,6 +286,9 @@
+ 
+     iput v0, p0, LE1/A3;->g:F
+ 
++    # Release the global adjustment without changing the app's local state.
++    const/high16 v0, 0x7fc00000    # Float.NaN
++
+     invoke-static {v1, v0}, LVp/a;->a(Landroid/hardware/display/DisplayManager;F)V
+ 
+     return-void
+diff --git a/smali/E1/K3.smali b/smali/E1/K3.smali
+index a56f9287dfb75a82590469832e86063ba62f6032..0380cddb732ad49d42f45dce0dc648d4fce76eb5 100644
+--- a/smali/E1/K3.smali
++++ b/smali/E1/K3.smali
+@@ -322,7 +322,8 @@
+ 
+     if-ne v2, v5, :cond_4
+ 
+-    const/4 v5, 0x0
++    # Exception cleanup must release, rather than neutralize, the adjustment.
++    const/high16 v5, 0x7fc00000    # Float.NaN
+ 
+     invoke-static {v0, v5}, LVp/a;->a(Landroid/hardware/display/DisplayManager;F)V
+     :try_end_0
+diff --git a/smali/s6/u.smali b/smali/s6/u.smali
+index 7877e4c4959519e4e9078371bcb72e0c96c6470f..c7d9cb99785392a1ab809747bbca0507ae1f2d22 100644
+--- a/smali/s6/u.smali
++++ b/smali/s6/u.smali
+@@ -111,6 +111,9 @@
+ 
+     iput p0, v1, LE1/A3;->g:F
+ 
++    # Release the global adjustment without changing the app's local state.
++    const/high16 p0, 0x7fc00000    # Float.NaN
++
+     invoke-static {v3, p0}, LVp/a;->a(Landroid/hardware/display/DisplayManager;F)V
+ 
+     return-void

@@ -1,10 +1,11 @@
 # SPDX-FileCopyrightText: 2026 The LineageOS Project
 # SPDX-License-Identifier: Apache-2.0
-"""Select the audited Camera 6.7 APK separately from amethyst's stock blobs.
+"""Select the audited Camera 6.8 APK separately from amethyst's stock blobs.
 
 Adapted from xiaomi-flourite-sm7635/android_device_xiaomi_flourite-miuicamera.
-amethyst ships no 6.7 app in its own firmware, so extraction takes the APK from
-AMETHYST_MIUI_CAMERA_APK and only accepts known 6.7.000070.0 builds.
+amethyst ships no 6.8 app in its own firmware, so extraction takes the APK from
+AMETHYST_MIUI_CAMERA_APK and only accepts known 6.8.002090.2 builds (the Xiaomi
+18 Pro release, the same build houji-miuicamera-port uses).
 
 Known copies carry different v1 signatures. apktool drops the signature when it
 rebuilds the APK, and android_app_import re-signs with the platform key anyway.
@@ -19,14 +20,12 @@ import shutil
 import tempfile
 import zipfile
 
-BASE_VERSION = '6.7.000070.0'
+BASE_VERSION = '6.8.002090.2'
 BASE_ENV = 'AMETHYST_MIUI_CAMERA_APK'
 KNOWN_SHA256 = {
-    # com.android.camera_6.7.000070.0_MemeOSUpdates.com.apk (v1-signed)
-    'c7e266965591aef896026a2eccb9c15e4ed38edfc9507754360b6e11f2677dfd',
-    # Base pinned by flourite: Digimend-X-Rodin rodin-miuicamera at
-    # d92111308ba4bf74ad6cf332372add6399b8800b, .part00-.part08 joined.
-    '259c761925d1be2ce6d5cbbc3986042dbaaf3c5476c88cbc358aab85f70c20e1',
+    # com.android.camera_6.8.002090.2_MemeOSUpdates.com.apk; also the build
+    # houji-miuicamera-port pins in module/known-apks.sha256.
+    '729b0b193d1684e7c14ed0ca56ba15247d58016c70164329de233b49727a2c48',
 }
 _V1_SIGNATURE = re.compile(r'META-INF/(MANIFEST\.MF|[^/]+\.(SF|RSA|DSA|EC))')
 

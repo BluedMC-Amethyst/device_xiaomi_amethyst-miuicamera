@@ -1,0 +1,430 @@
+Subject: [PATCH] amethyst: keep Annex-B start codes in recorded video
+
+Xiaomi's recorders ask the video encoder for length-prefixed NAL units,
+which AOSP's MPEG4Writer rejects ("csd0 doesn't start with a start code"),
+leaving files with audio only. Route the 34 MediaCodec.configure and
+setParameters calls through AnnexBVideo, which strips those vendor keys so
+the encoder keeps Annex-B start codes.
+
+Ported from houji-miuicamera-port (MIT, (c) 2026 spundone): patch "annexb-video"
+of aosp/patches/6.8.002090.2/patches.json, applied with its xcampatch.py.
+The helper is compat/dev/spundone/xcam17/aosp/AnnexBVideo.java.
+
+diff --git a/smali_classes10/eq/a.smali b/smali_classes10/eq/a.smali
+index 80e9ccbf17879ef09672b2b3c860bddec446672d..5f95f0aad6ac365f8e34f32d3b8543589dbc3b5b 100644
+--- a/smali_classes10/eq/a.smali
++++ b/smali_classes10/eq/a.smali
+@@ -609,7 +609,7 @@
+ 
+     const/4 v2, 0x0
+ 
+-    invoke-virtual {p1, v4, v2, v2, v1}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {p1, v4, v2, v2, v1}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     iget-object p1, p0, Leq/a;->h:Landroid/media/MediaCodec;
+ 
+diff --git a/smali_classes10/iq/t.smali b/smali_classes10/iq/t.smali
+index de3b67db1f15ba2acb1d8246c796119b1c056569..9f07a08e01696d740313c5eabdeb4b9a07e655fe 100644
+--- a/smali_classes10/iq/t.smali
++++ b/smali_classes10/iq/t.smali
+@@ -914,7 +914,7 @@
+ 
+     iget-object v3, p0, Llq/c;->c:Landroid/media/MediaCodec;
+ 
+-    invoke-virtual {v3, v1}, Landroid/media/MediaCodec;->setParameters(Landroid/os/Bundle;)V
++    invoke-static {v3, v1}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->setParameters(Landroid/media/MediaCodec;Landroid/os/Bundle;)V
+ 
+     iput p1, p0, Llq/c;->v:I
+ 
+diff --git a/smali_classes10/lq/c.smali b/smali_classes10/lq/c.smali
+index a5999a5c85d06242535186ac29141e6a53f80b6f..ea0f994b16f4ea11d54d749a5fb0f2dd57d0cc2e 100644
+--- a/smali_classes10/lq/c.smali
++++ b/smali_classes10/lq/c.smali
+@@ -495,7 +495,7 @@
+ 
+     const/4 v4, 0x0
+ 
+-    invoke-virtual {v2, p1, v4, v4, p2}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {v2, p1, v4, v4, p2}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     invoke-virtual {p0}, Llq/c;->g()Landroid/view/Surface;
+ 
+@@ -617,7 +617,7 @@
+ 
+     iget-object v5, p0, Llq/c;->c:Landroid/media/MediaCodec;
+ 
+-    invoke-virtual {v5, v0}, Landroid/media/MediaCodec;->setParameters(Landroid/os/Bundle;)V
++    invoke-static {v5, v0}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->setParameters(Landroid/media/MediaCodec;Landroid/os/Bundle;)V
+ 
+     :cond_0
+     iput-wide p1, p0, Llq/c;->m:J
+@@ -859,7 +859,7 @@
+ 
+     iget-object p1, p0, Llq/c;->c:Landroid/media/MediaCodec;
+ 
+-    invoke-virtual {p1, v0}, Landroid/media/MediaCodec;->setParameters(Landroid/os/Bundle;)V
++    invoke-static {p1, v0}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->setParameters(Landroid/media/MediaCodec;Landroid/os/Bundle;)V
+ 
+     :cond_0
+     iput-boolean v2, p0, Llq/c;->f:Z
+@@ -1088,7 +1088,7 @@
+ 
+     iget-object v6, p0, Llq/c;->c:Landroid/media/MediaCodec;
+ 
+-    invoke-virtual {v6, v5}, Landroid/media/MediaCodec;->setParameters(Landroid/os/Bundle;)V
++    invoke-static {v6, v5}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->setParameters(Landroid/media/MediaCodec;Landroid/os/Bundle;)V
+ 
+     iget-object v5, p0, Llq/c;->k:Ljava/lang/Object;
+ 
+diff --git a/smali_classes10/lq/h.smali b/smali_classes10/lq/h.smali
+index 72ff87bcd8d574205ad4c941844893aab4c74d33..b24e794f0a4f9d9537448d393208c39d32bc0a00 100644
+--- a/smali_classes10/lq/h.smali
++++ b/smali_classes10/lq/h.smali
+@@ -135,7 +135,7 @@
+ 
+     iget-object p0, p0, Llq/c;->c:Landroid/media/MediaCodec;
+ 
+-    invoke-virtual {p0, v0}, Landroid/media/MediaCodec;->setParameters(Landroid/os/Bundle;)V
++    invoke-static {p0, v0}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->setParameters(Landroid/media/MediaCodec;Landroid/os/Bundle;)V
+ 
+     return-void
+ .end method
+diff --git a/smali_classes2/com/xiaomi/fenshen/VideoRecorder.smali b/smali_classes2/com/xiaomi/fenshen/VideoRecorder.smali
+index 7d5aaa6789742437d5fb7bbb47a0c68d36c995e4..94f783ffa4e26e270293898679def4d077cd293b 100644
+--- a/smali_classes2/com/xiaomi/fenshen/VideoRecorder.smali
++++ b/smali_classes2/com/xiaomi/fenshen/VideoRecorder.smali
+@@ -945,7 +945,7 @@
+ 
+     const/4 v0, 0x0
+ 
+-    invoke-virtual {p0, v5, v0, v0, v4}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {p0, v5, v0, v0, v4}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+     :try_end_0
+     .catch Ljava/io/IOException; {:try_start_0 .. :try_end_0} :catch_0
+ 
+@@ -1050,7 +1050,7 @@
+ 
+     const/4 p3, 0x0
+ 
+-    invoke-virtual {p2, p1, p3, p3, p4}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {p2, p1, p3, p3, p4}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     iget-object p1, p0, Lcom/xiaomi/fenshen/VideoRecorder;->videoEncoder:Landroid/media/MediaCodec;
+ 
+diff --git a/smali_classes2/com/xiaomi/mediacodec/AudioEncoder.smali b/smali_classes2/com/xiaomi/mediacodec/AudioEncoder.smali
+index 92ce2528387ed759664532701d9f86fb5eca65af..ba5cbdf0405234751c11ccd7b0c2da392afd9904 100644
+--- a/smali_classes2/com/xiaomi/mediacodec/AudioEncoder.smali
++++ b/smali_classes2/com/xiaomi/mediacodec/AudioEncoder.smali
+@@ -591,7 +591,7 @@
+ 
+     const/4 v2, 0x0
+ 
+-    invoke-virtual {p1, v0, v2, v2, v1}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {p1, v0, v2, v2, v1}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     iget-object p1, p0, Lcom/xiaomi/mediacodec/AudioEncoder;->encoder:Landroid/media/MediaCodec;
+ 
+diff --git a/smali_classes2/com/xiaomi/mediacodec/MoviePlayer.smali b/smali_classes2/com/xiaomi/mediacodec/MoviePlayer.smali
+index 0d07d6c3dc35f374adea703bdc1c5519bcf4b61b..1557321eb25705c75429b28e4808ce57a0d4611b 100644
+--- a/smali_classes2/com/xiaomi/mediacodec/MoviePlayer.smali
++++ b/smali_classes2/com/xiaomi/mediacodec/MoviePlayer.smali
+@@ -1976,7 +1976,7 @@
+ 
+     const/4 v8, 0x0
+ 
+-    invoke-virtual {v3, v2, v7, v4, v8}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {v3, v2, v7, v4, v8}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     invoke-virtual {v3}, Landroid/media/MediaCodec;->start()V
+ 
+diff --git a/smali_classes2/com/xiaomi/mediacodec/VideoEncoder.smali b/smali_classes2/com/xiaomi/mediacodec/VideoEncoder.smali
+index 63d0b67a0da8869647988bb82ccf4f26eb32ccf4..6e3d757e4fe16abc134d8e82eee1defa9f91144c 100644
+--- a/smali_classes2/com/xiaomi/mediacodec/VideoEncoder.smali
++++ b/smali_classes2/com/xiaomi/mediacodec/VideoEncoder.smali
+@@ -492,7 +492,7 @@
+ 
+     const/4 v4, 0x0
+ 
+-    invoke-virtual {v3, v1, v4, v4, v2}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {v3, v1, v4, v4, v2}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     iget-object v1, p0, Lcom/xiaomi/mediacodec/VideoEncoder;->mEncoder:Landroid/media/MediaCodec;
+ 
+diff --git a/smali_classes3/com/faceunity/core/media/video/encoder/MediaAudioEncoder.smali b/smali_classes3/com/faceunity/core/media/video/encoder/MediaAudioEncoder.smali
+index eb84442adc59996c251b4d7940fa145212a56770..707c234a1e74f0a74b44dbb4005451012c6f09d6 100644
+--- a/smali_classes3/com/faceunity/core/media/video/encoder/MediaAudioEncoder.smali
++++ b/smali_classes3/com/faceunity/core/media/video/encoder/MediaAudioEncoder.smali
+@@ -220,7 +220,7 @@
+ 
+     const/4 v3, 0x0
+ 
+-    invoke-virtual {v0, v1, v3, v3, v2}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {v0, v1, v3, v3, v2}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     iget-object v0, p0, Lcom/faceunity/core/media/video/encoder/MediaEncoder;->mMediaCodec:Landroid/media/MediaCodec;
+ 
+diff --git a/smali_classes3/com/faceunity/core/media/video/encoder/MediaVideoEncoder.smali b/smali_classes3/com/faceunity/core/media/video/encoder/MediaVideoEncoder.smali
+index 1ea5d4c6174e9131666d01f7786f245b9feb74ee..2301e54ae38416884c3a6ed0cd0f4dc11e413704 100644
+--- a/smali_classes3/com/faceunity/core/media/video/encoder/MediaVideoEncoder.smali
++++ b/smali_classes3/com/faceunity/core/media/video/encoder/MediaVideoEncoder.smali
+@@ -394,7 +394,7 @@
+ 
+     const/4 v3, 0x0
+ 
+-    invoke-virtual {v0, v1, v3, v3, v2}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {v0, v1, v3, v3, v2}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     iget-object v0, p0, Lcom/faceunity/core/media/video/encoder/MediaEncoder;->mMediaCodec:Landroid/media/MediaCodec;
+ 
+diff --git a/smali_classes3/com/faceunity/pta_helper/video/MediaAudioEncoder.smali b/smali_classes3/com/faceunity/pta_helper/video/MediaAudioEncoder.smali
+index ceb9e64b42f82fb7c91b18ed66b4a5b677da5dbb..5d44a7db3f2f659814fa6f4a02776adee557ed11 100644
+--- a/smali_classes3/com/faceunity/pta_helper/video/MediaAudioEncoder.smali
++++ b/smali_classes3/com/faceunity/pta_helper/video/MediaAudioEncoder.smali
+@@ -224,7 +224,7 @@
+ 
+     const/4 v3, 0x0
+ 
+-    invoke-virtual {v0, v1, v3, v3, v2}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {v0, v1, v3, v3, v2}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     iget-object v0, p0, Lcom/faceunity/pta_helper/video/MediaEncoder;->mMediaCodec:Landroid/media/MediaCodec;
+ 
+diff --git a/smali_classes3/com/faceunity/pta_helper/video/MediaVideoEncoder.smali b/smali_classes3/com/faceunity/pta_helper/video/MediaVideoEncoder.smali
+index 2ab837f25b30463b9f3913fce3767603fb16613c..ccb8f8c16bab878c750207378b4161a097a45b5b 100644
+--- a/smali_classes3/com/faceunity/pta_helper/video/MediaVideoEncoder.smali
++++ b/smali_classes3/com/faceunity/pta_helper/video/MediaVideoEncoder.smali
+@@ -643,7 +643,7 @@
+ 
+     const/4 v3, 0x0
+ 
+-    invoke-virtual {v0, v1, v3, v3, v2}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {v0, v1, v3, v3, v2}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     iget-object v0, p0, Lcom/faceunity/pta_helper/video/MediaEncoder;->mMediaCodec:Landroid/media/MediaCodec;
+ 
+diff --git a/smali_classes3/com/miui/extravideo/common/MediaDecoderAsync.smali b/smali_classes3/com/miui/extravideo/common/MediaDecoderAsync.smali
+index a125ee71841beec6e4fffd616e28800b76c83c4e..1fe1c02e8fbb46189efbea51ac386f21f4d5d377 100644
+--- a/smali_classes3/com/miui/extravideo/common/MediaDecoderAsync.smali
++++ b/smali_classes3/com/miui/extravideo/common/MediaDecoderAsync.smali
+@@ -192,7 +192,7 @@
+ 
+     const/4 p2, 0x0
+ 
+-    invoke-virtual {p1, v1, p2, p2, v0}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {p1, v1, p2, p2, v0}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+     :try_end_0
+     .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
+ 
+diff --git a/smali_classes3/com/miui/extravideo/common/MediaEncoderAsync.smali b/smali_classes3/com/miui/extravideo/common/MediaEncoderAsync.smali
+index 5119b074d0c2d0cf216e72ae132da6cc2389e80c..8521c6e89236344d9821a6994be16b012c8c203f 100644
+--- a/smali_classes3/com/miui/extravideo/common/MediaEncoderAsync.smali
++++ b/smali_classes3/com/miui/extravideo/common/MediaEncoderAsync.smali
+@@ -167,7 +167,7 @@
+ 
+     const/4 p6, 0x0
+ 
+-    invoke-virtual {p1, v0, p6, p6, p2}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {p1, v0, p6, p6, p2}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     .line 18
+     new-instance p1, Landroid/media/MediaMuxer;
+diff --git a/smali_classes3/com/miui/extravideoxmalgo/xaiomiAlogMedia/XiaomiAlgoDecoderAsync.smali b/smali_classes3/com/miui/extravideoxmalgo/xaiomiAlogMedia/XiaomiAlgoDecoderAsync.smali
+index bdcbd6392eab334a455785af003e679240f79507..01ac0523e45f452a9db0fd9a42217c3db505dc84 100644
+--- a/smali_classes3/com/miui/extravideoxmalgo/xaiomiAlogMedia/XiaomiAlgoDecoderAsync.smali
++++ b/smali_classes3/com/miui/extravideoxmalgo/xaiomiAlogMedia/XiaomiAlgoDecoderAsync.smali
+@@ -299,7 +299,7 @@
+ 
+     const/4 p2, 0x0
+ 
+-    invoke-virtual {p1, v3, p2, p2, v1}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {p1, v3, p2, p2, v1}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+     :try_end_0
+     .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
+ 
+diff --git a/smali_classes3/com/miui/extravideoxmalgo/xaiomiAlogMedia/XiaomiAlgoEncoderAsync.smali b/smali_classes3/com/miui/extravideoxmalgo/xaiomiAlogMedia/XiaomiAlgoEncoderAsync.smali
+index b9c8375ffe05a8f45f126143b858bcefeb0ca3f2..81f78dbdaec4ac346243b3b4152d573b4d7ba834 100644
+--- a/smali_classes3/com/miui/extravideoxmalgo/xaiomiAlogMedia/XiaomiAlgoEncoderAsync.smali
++++ b/smali_classes3/com/miui/extravideoxmalgo/xaiomiAlogMedia/XiaomiAlgoEncoderAsync.smali
+@@ -187,7 +187,7 @@
+ 
+     const/4 p4, 0x0
+ 
+-    invoke-virtual {p1, v1, p4, p4, p2}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {p1, v1, p4, p4, p2}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     .line 20
+     new-instance p1, Landroid/media/MediaMuxer;
+diff --git a/smali_classes3/rc/d.smali b/smali_classes3/rc/d.smali
+index d00e317a8a1ad3640f0bc966679dad311536569b..c468db20688608fd0fa0a611fd8391598e67f66f 100644
+--- a/smali_classes3/rc/d.smali
++++ b/smali_classes3/rc/d.smali
+@@ -98,7 +98,7 @@
+ 
+     invoke-static {v0}, LH8/c;->a(Ljava/lang/String;)V
+ 
+-    invoke-virtual {v1, p1, p2, p3, v2}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {v1, p1, p2, p3, v2}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     invoke-static {}, LH8/c;->e()V
+ 
+@@ -488,7 +488,7 @@
+ 
+     iget-object p0, p0, Lrc/d;->a:Landroid/media/MediaCodec;
+ 
+-    invoke-virtual {p0, p1}, Landroid/media/MediaCodec;->setParameters(Landroid/os/Bundle;)V
++    invoke-static {p0, p1}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->setParameters(Landroid/media/MediaCodec;Landroid/os/Bundle;)V
+ 
+     return-void
+ .end method
+diff --git a/smali_classes3/rc/t$a.smali b/smali_classes3/rc/t$a.smali
+index 5d02bef0924e213718d9ca61600c7badb7fd4af5..81ffff4eac34715689c88fb71607141004215f4f 100644
+--- a/smali_classes3/rc/t$a.smali
++++ b/smali_classes3/rc/t$a.smali
+@@ -86,7 +86,7 @@
+ 
+     const/4 v2, 0x0
+ 
+-    invoke-virtual {p0, v0, v1, p1, v2}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {p0, v0, v1, p1, v2}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     invoke-static {}, LH8/c;->e()V
+ 
+diff --git a/smali_classes3/rc/t.smali b/smali_classes3/rc/t.smali
+index 7ef12b0131347465a9a02c8a0a9f71c2e4ca3b4a..943a033d491e50b5be953928b099657cec3259db 100644
+--- a/smali_classes3/rc/t.smali
++++ b/smali_classes3/rc/t.smali
+@@ -136,7 +136,7 @@
+ 
+     iget-object p0, p0, Lrc/t;->a:Landroid/media/MediaCodec;
+ 
+-    invoke-virtual {p0, p1}, Landroid/media/MediaCodec;->setParameters(Landroid/os/Bundle;)V
++    invoke-static {p0, p1}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->setParameters(Landroid/media/MediaCodec;Landroid/os/Bundle;)V
+ 
+     return-void
+ .end method
+diff --git a/smali_classes3/ug/a.smali b/smali_classes3/ug/a.smali
+index 3d22c05e66a1c4cd86788303ace6f5f8d5ecda4b..5363dd4e2f55df6c0d044b64bfee575b0870b812 100644
+--- a/smali_classes3/ug/a.smali
++++ b/smali_classes3/ug/a.smali
+@@ -568,7 +568,7 @@
+ 
+     iget-object v5, p0, Lug/a;->c:Landroid/media/MediaCodec;
+ 
+-    invoke-virtual {v5, v0, v3, v3, v4}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {v5, v0, v3, v3, v4}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     iget-object v0, p0, Lug/a;->c:Landroid/media/MediaCodec;
+ 
+diff --git a/smali_classes4/net/majorkernelpanic/streaming/audio/AACStream.smali b/smali_classes4/net/majorkernelpanic/streaming/audio/AACStream.smali
+index 8e5dd1fd82d79b984b9ca5f8c751e09dfb2fdb71..e9b701c9d5dd174cafc6c72ca3b00d638122a729 100644
+--- a/smali_classes4/net/majorkernelpanic/streaming/audio/AACStream.smali
++++ b/smali_classes4/net/majorkernelpanic/streaming/audio/AACStream.smali
+@@ -588,7 +588,7 @@
+ 
+     const/4 v4, 0x1
+ 
+-    invoke-virtual {v1, v0, v2, v2, v4}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {v1, v0, v2, v2, v4}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     iget-object v0, p0, Lnet/majorkernelpanic/streaming/audio/AACStream;->mAudioRecord:Landroid/media/AudioRecord;
+ 
+diff --git a/smali_classes4/net/majorkernelpanic/streaming/hw/EncoderDebugger.smali b/smali_classes4/net/majorkernelpanic/streaming/hw/EncoderDebugger.smali
+index 1b881c6c2f4d3b4f5c18a22ca5a7681bef9cfea1..1d6878df9ab6d550920089451999c4722faedf85 100644
+--- a/smali_classes4/net/majorkernelpanic/streaming/hw/EncoderDebugger.smali
++++ b/smali_classes4/net/majorkernelpanic/streaming/hw/EncoderDebugger.smali
+@@ -646,7 +646,7 @@
+ 
+     const/4 v5, 0x0
+ 
+-    invoke-virtual {v4, v2, v5, v5, v1}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {v4, v2, v5, v5, v1}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     iget-object v2, v0, Lnet/majorkernelpanic/streaming/hw/EncoderDebugger;->mDecoder:Landroid/media/MediaCodec;
+ 
+@@ -856,7 +856,7 @@
+ 
+     const/4 v3, 0x1
+ 
+-    invoke-virtual {v1, v0, v2, v2, v3}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {v1, v0, v2, v2, v3}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     iget-object p0, p0, Lnet/majorkernelpanic/streaming/hw/EncoderDebugger;->mEncoder:Landroid/media/MediaCodec;
+ 
+diff --git a/smali_classes4/net/majorkernelpanic/streaming/video/VideoStream.smali b/smali_classes4/net/majorkernelpanic/streaming/video/VideoStream.smali
+index 3775e068c749cd0bfe6a5bffaf191482130d1a66..ca1f9a1f264433605d88ed08bbef8ff1faf3b819 100644
+--- a/smali_classes4/net/majorkernelpanic/streaming/video/VideoStream.smali
++++ b/smali_classes4/net/majorkernelpanic/streaming/video/VideoStream.smali
+@@ -247,7 +247,7 @@
+ 
+     iput-object v1, p0, Lnet/majorkernelpanic/streaming/MediaStream;->mMediaCodec:Landroid/media/MediaCodec;
+ 
+-    invoke-virtual {v1, v0, v4, v4, v2}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {v1, v0, v4, v4, v2}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     iget-object v0, p0, Lnet/majorkernelpanic/streaming/MediaStream;->mMediaCodec:Landroid/media/MediaCodec;
+ 
+diff --git a/smali_classes8/Em/b.smali b/smali_classes8/Em/b.smali
+index 83cb0b6ed3ffc84558fa5841c9f842efb1543dd2..e0c10cbda5cf08ba7c09b0fbc52abf2516c3009b 100644
+--- a/smali_classes8/Em/b.smali
++++ b/smali_classes8/Em/b.smali
+@@ -576,7 +576,7 @@
+ 
+     const/4 v3, 0x1
+ 
+-    invoke-virtual {v1, v2, v4, v4, v3}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {v1, v2, v4, v4, v3}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     iget-object p0, p0, LEm/c;->n:Landroid/media/MediaCodec;
+ 
+diff --git a/smali_classes8/Em/e.smali b/smali_classes8/Em/e.smali
+index 19434dfe47d8bcfa780371c2df608d1bd051bbac..21ca5cc1dcd971bc49d270b5832394be5d2f0739 100644
+--- a/smali_classes8/Em/e.smali
++++ b/smali_classes8/Em/e.smali
+@@ -633,7 +633,7 @@
+ 
+     const/4 v2, 0x1
+ 
+-    invoke-virtual {v1, v6, v4, v4, v2}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {v1, v6, v4, v4, v2}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     iget-object v1, p0, LEm/c;->n:Landroid/media/MediaCodec;
+ 
+diff --git a/smali_classes8/Hm/c.smali b/smali_classes8/Hm/c.smali
+index b1cd055efd4ce82b357174f82456cf36d2c35a8b..700e9396974019c8a71556a085f01e60f7e552a1 100644
+--- a/smali_classes8/Hm/c.smali
++++ b/smali_classes8/Hm/c.smali
+@@ -1124,7 +1124,7 @@
+ 
+     const/4 v5, 0x0
+ 
+-    invoke-virtual {v1, v3, v5, v5, v4}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {v1, v3, v5, v5, v4}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     invoke-virtual {p0, v4}, LHm/f;->t(I)V
+ 
+diff --git a/smali_classes8/Hm/g.smali b/smali_classes8/Hm/g.smali
+index d408b01654ffe2ef1effe0c78195f6790ad49426..7e45a64d5b411b0d5af89256e417e9b702c4d42b 100644
+--- a/smali_classes8/Hm/g.smali
++++ b/smali_classes8/Hm/g.smali
+@@ -656,7 +656,7 @@
+ 
+     const/4 v6, 0x0
+ 
+-    invoke-virtual {v2, v5, v6, v6, v3}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {v2, v5, v6, v6, v3}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     iput-object v6, p0, LHm/g;->E:Landroid/view/Surface;
+ 
+diff --git a/smali_classes8/xm/f$a.smali b/smali_classes8/xm/f$a.smali
+index a110a73b58b665450f7586fbdfb8f3e53d51f0ab..c5507f505d3936ddb6d37c937181e3a86a452eb5 100644
+--- a/smali_classes8/xm/f$a.smali
++++ b/smali_classes8/xm/f$a.smali
+@@ -205,7 +205,7 @@
+ 
+     const/4 v11, 0x0
+ 
+-    invoke-virtual {v9, v10, v11, v11, v3}, Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
++    invoke-static {v9, v10, v11, v11, v3}, Ldev/spundone/xcam17/aosp/AnnexBVideo;->configure(Landroid/media/MediaCodec;Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V
+ 
+     iget v9, v6, Lxm/c;->l:I
+ 

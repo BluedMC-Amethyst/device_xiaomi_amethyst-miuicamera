@@ -13,8 +13,14 @@ from camera_manifest import add_gallery_queries, add_service
 from camera_apk_source import pinned_camera_apk, write_unsigned
 
 
+# The DEX files patches-6.8 touches (smali, smali_classes2/3/4/8/10). Every other
+# DEX, and every non-code entry, comes back from the pinned base unchanged.
+PATCHED_DEX = {'classes.dex', 'classes2.dex', 'classes3.dex', 'classes4.dex',
+               'classes8.dex', 'classes10.dex'}
+
+
 def preserve_base_payload(base, assembled, output):
-    """Only retain apktool output for the three DEX files our patches touch.
+    """Only retain apktool output for the DEX files our patches touch.
 
     apktool does not carry META-INF metadata (licences, build metadata) through
     a rebuild unless told to; how much it keeps depends on its version. Those
@@ -32,7 +38,7 @@ def preserve_base_payload(base, assembled, output):
         name = entry.filename
         before = base.read(entry)
         after = before if name in dropped else assembled.read(name)
-        if name in ('classes.dex', 'classes4.dex', 'classes5.dex'):
+        if name in PATCHED_DEX:
             contents = after
         else:
             if not re.fullmatch(r'classes\d*\.dex', name) and before != after:
@@ -54,24 +60,40 @@ def restore_unchanged_dex(ctx, file, file_path, *args, **kwargs):
 
 
 def processing_dex_name(names):
-    """Fail closed if the pinned 6.7 base changes or is already processed."""
+    """Fail closed if the pinned 6.8 base changes or is already processed."""
     existing = [name for name in names if re.fullmatch(r'classes\d*\.dex', name)]
-    expected = ['classes.dex'] + [f'classes{i}.dex' for i in range(2, 12)]
+    expected = ['classes.dex'] + [f'classes{i}.dex' for i in range(2, 11)]
     if sorted(existing) != sorted(expected):
-        raise ValueError('Unexpected MiCAM 6.7 DEX layout; re-audit the APK')
-    return 'classes12.dex'
+        raise ValueError('Unexpected MiCAM 6.8 DEX layout; re-audit the APK')
+    return 'classes11.dex'
 
 
-COMPAT_CLASSES = {'AmethystProcessingService.class', 'AmethystGallery.class'}
+# Our own adapters, plus houji-miuicamera-port's helpers (MIT, see
+# compat/dev/spundone/xcam17) that patches 0009-0016 call.
+COMPAT_CLASSES = {
+    'com/xiaomi/camera/mivi/AmethystProcessingService.class',
+    'com/xiaomi/camera/mivi/AmethystGallery.class',
+}
+COMPAT_HELPER_PACKAGE = 'dev/spundone/xcam17/aosp/'
+COMPAT_HELPERS = {'AnnexBVideo', 'CameraHaptics', 'ClientName', 'HeifGainMap', 'Log', 'Modes',
+                  'Photo', 'StyleAdjust', 'UltraHdrJpeg', 'Video'}
+
+
+def check_compat_classes(compiled):
+    names = {c.as_posix() for c in compiled}
+    helpers = {n for n in names if n.startswith(COMPAT_HELPER_PACKAGE)}
+    outer = {n[len(COMPAT_HELPER_PACKAGE):-len('.class')].split('$')[0] for n in helpers}
+    if names - helpers != COMPAT_CLASSES or outer != COMPAT_HELPERS or any('/' in n[len(COMPAT_HELPER_PACKAGE):] for n in helpers):
+        raise ValueError('Unexpected compat compiler output')
 
 
 def add_processing_service(ctx, file, file_path, *args, **kwargs):
-    """Compile compat/*.java (the foreground service and the gallery router) into
-    classes12.dex and register the service in the binary manifest."""
+    """Compile compat/**/*.java (the foreground service, the gallery router and the
+    houji helpers) into classes11.dex and register the service in the binary manifest."""
     from extract_utils.tools import android_root, java_path
 
     root = Path(android_root)
-    sources = sorted((Path(ctx.module_dir) / 'compat').glob('*.java'))
+    sources = sorted((Path(ctx.module_dir) / 'compat').rglob('*.java'))
     sdk = root / 'prebuilts/sdk/36/public/android.jar'
     d8 = root / 'prebuilts/r8/r8.jar'
     java = Path(java_path)
@@ -84,12 +106,11 @@ def add_processing_service(ctx, file, file_path, *args, **kwargs):
         subprocess.run([str(java.with_name('javac')), '-source', '8', '-target', '8',
                         '-classpath', str(sdk), '-d', str(classes)] + [str(s) for s in sources],
                        check=True)
-        compiled = sorted(classes.rglob('*.class'))
-        if {c.name for c in compiled} != COMPAT_CLASSES or len(compiled) != len(COMPAT_CLASSES):
-            raise ValueError('Unexpected compat compiler output')
+        compiled = sorted(c.relative_to(classes) for c in classes.rglob('*.class'))
+        check_compat_classes(compiled)
         subprocess.run([str(java), '-cp', str(d8), 'com.android.tools.r8.D8',
                         '--min-api', '34', '--lib', str(sdk), '--output', str(dex)]
-                       + [str(c) for c in compiled], check=True)
+                       + [str(classes / c) for c in compiled], check=True)
         payload = (dex / 'classes.dex').read_bytes()
         rebuilt = stage / 'MiuiCamera.apk'
         with zipfile.ZipFile(file_path) as apk:
