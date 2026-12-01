@@ -227,6 +227,19 @@ what amethyst's HAL offers:
 adb shell dumpsys media.camera | grep -E 'stylizationTypeMask|legendMode|streetFeatureMask|supportedfeatures.cinematic'
 ```
 
+### Lens switching while recording on Global
+
+Not possible on the Global HAL. Video switches lenses mid-recording only on the
+video SAT camera (role 62). On Global, `camxoverridesettings_global.txt` sets
+`filterRoleId=60|62`, but removing it doesn't help. The ultra-wide + wide
+logical camera (id 4, physical `[2 0]`) reports
+`android.control.zoomRatioRange [1.0, 10.0]`: the ultra-wide is only its
+portrait aux camera, not part of its zoom transitions
+(`enableSatZoomingButton` is off on Global). Video on that camera clamps 0.6x
+to 1x, so 0.6x stops working. Its `com.xiaomi.camera.videosat.zoomRange` of
+0.6-10 is only a static default. CN/India's layout (`amethyst.xml`) has the
+telephoto in it.
+
 ## Testing still needed on device
 
 * **Both variants**: Global (`Amethyst`) and CN/India (`Amethyst_pro`). Check
