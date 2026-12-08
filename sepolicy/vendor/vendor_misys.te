@@ -13,13 +13,17 @@ add_service(vendor_misys, vendor_misys_service)
 allow vendor_misys vendor_data_file:dir search;
 allow vendor_misys vendor_camera_data_file:dir create_dir_perms;
 allow vendor_misys vendor_camera_data_file:file create_file_perms;
+# /mnt/vendor/persist itself is mnt_vendor_file (init.target.rc restorecons it);
+# don't use vendor_persist_type, which covers Qualcomm's neverallowed aware dir.
 allow vendor_misys mnt_vendor_file:dir search;
-allow vendor_misys vendor_persist_type:dir search;
 allow vendor_misys camera_persist_file:dir create_dir_perms;
 allow vendor_misys camera_persist_file:file create_file_perms;
 allow vendor_misys self:capability { chown fowner };
 
 # ReadFromFile / WriteToFile map the camera app's shared memory.
-allow vendor_misys platform_app:fd use;
+# The memory is an ashmem region or, on current Android, a memfd labelled
+# with the app's domain.
+allow vendor_misys { platform_app platform_app_36 }:fd use;
+allow vendor_misys { platform_app platform_app_36 }:memfd_file { getattr map read write };
 allow vendor_misys appdomain_tmpfs:file { getattr map read write };
 allow vendor_misys ashmem_device:chr_file { getattr map read write };
