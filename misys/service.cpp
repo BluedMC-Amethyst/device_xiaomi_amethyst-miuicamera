@@ -24,6 +24,7 @@
 
 #include <dirent.h>
 #include <fcntl.h>
+#include <grp.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
@@ -48,7 +49,6 @@
 #include <android/binder_process.h>
 #include <android/binder_stability.h>
 #include <android/binder_status.h>
-#include <private/android_filesystem_config.h>
 
 using android::base::unique_fd;
 
@@ -240,8 +240,22 @@ bool IsRoot(const std::string& path) {
 }
 
 // Files are read by the camera HAL (cameraserver, in the camera group).
+// Vendor code can't include <private/android_filesystem_config.h>, so look the
+// group up by name (bionic resolves Android's fixed ids, "camera" is AID_CAMERA).
+gid_t CameraGid() {
+    static const gid_t gid = [] {
+        const struct group* gr = getgrnam("camera");
+        if (gr == nullptr) {
+            LOG(ERROR) << "no camera group; files keep the service's group";
+            return static_cast<gid_t>(-1);
+        }
+        return gr->gr_gid;
+    }();
+    return gid;
+}
+
 void ShareWithCamera(int fd, mode_t mode) {
-    fchown(fd, -1, AID_CAMERA);
+    fchown(fd, -1, CameraGid());
     fchmod(fd, mode);
 }
 
