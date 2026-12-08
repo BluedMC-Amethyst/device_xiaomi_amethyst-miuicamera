@@ -1,0 +1,110 @@
+Subject: [PATCH] amethyst: turn off front camera stabilization at 60 fps
+
+The front camera reports 1080p60 EIS support, so the app turns
+stabilization on for front 60 fps video. With EIS at 60 fps, amethyst's
+HAL asks for more buffers on the recorder stream than the encoder's input
+surface can hold (more than 64 slots). cameraserver's extendSlotCount call
+fails, the session can't be configured, and the app shows its error
+countdown and closes.
+
+Report EIS off for front-facing cameras at 60 fps, in both the shared
+UserRecordSetting check and VideoModule's copy. Front 60 fps records
+unstabilized; 30 fps keeps stabilization, and the rear cameras are
+unchanged.
+---
+ .../android/camera/module/VideoModule.smali   | 15 ++++++
+ smali_classes10/hq/f.smali                    | 48 +++++++++++++++++++
+ 2 files changed, 63 insertions(+)
+
+diff --git a/smali/com/android/camera/module/VideoModule.smali b/smali/com/android/camera/module/VideoModule.smali
+index 2273ea8df2e6c4d83ff379ab050351b7523ce8b7..f8b91e308cf3ae804dbdf1364408f2e0f9de597e 100644
+--- a/smali/com/android/camera/module/VideoModule.smali
++++ b/smali/com/android/camera/module/VideoModule.smali
+@@ -15282,6 +15282,21 @@
+     :goto_0
+     if-eqz p0, :cond_e
+ 
++    invoke-static {v5}, Lhq/f;->amethystFrontEisOff(Ll9/g;)Z
++
++    move-result v8
++
++    if-eqz v8, :amethyst_front_eis
++
++    const-string p0, "isEisOn: amethyst front camera, EIS off at 60fps"
++
++    new-array p1, v2, [Ljava/lang/Object;
++
++    invoke-static {v6, p0, p1}, Lcom/android/camera/log/Log;->d(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
++
++    return v2
++
++    :amethyst_front_eis
+     .line 45
+     iget v8, v3, Lcom/android/camera/module/video/E;->b:I
+ 
+diff --git a/smali_classes10/hq/f.smali b/smali_classes10/hq/f.smali
+index 9dfc399473986cd08bddda31c6551bf85e4a35ba..e31af82572d7b9aa1286074c63fbb28f12b8f03c 100644
+--- a/smali_classes10/hq/f.smali
++++ b/smali_classes10/hq/f.smali
+@@ -417,6 +417,39 @@
+     return p0
+ .end method
+ 
++.method public static amethystFrontEisOff(Ll9/g;)Z
++    .locals 2
++
++    const/4 v0, 0x0
++
++    if-eqz p0, :cond_0
++
++    iget-object p0, p0, Ll9/g;->d:Landroid/hardware/camera2/CameraCharacteristics;
++
++    if-eqz p0, :cond_0
++
++    sget-object v1, Landroid/hardware/camera2/CameraCharacteristics;->LENS_FACING:Landroid/hardware/camera2/CameraCharacteristics$Key;
++
++    invoke-virtual {p0, v1}, Landroid/hardware/camera2/CameraCharacteristics;->get(Landroid/hardware/camera2/CameraCharacteristics$Key;)Ljava/lang/Object;
++
++    move-result-object p0
++
++    check-cast p0, Ljava/lang/Integer;
++
++    if-eqz p0, :cond_0
++
++    invoke-virtual {p0}, Ljava/lang/Integer;->intValue()I
++
++    move-result p0
++
++    if-nez p0, :cond_0
++
++    const/4 v0, 0x1
++
++    :cond_0
++    return v0
++.end method
++
+ .method public final g(IIZ)Z
+     .locals 7
+     .annotation runtime Lcom/android/camera/jacoco/JacocoIgnore;
+@@ -719,6 +752,21 @@
+     :goto_0
+     if-eqz p1, :cond_d
+ 
++    invoke-static {v1}, Lhq/f;->amethystFrontEisOff(Ll9/g;)Z
++
++    move-result v6
++
++    if-eqz v6, :amethyst_front_eis
++
++    const-string p0, "isEisOn: amethyst front camera, EIS off at 60fps"
++
++    new-array p1, v3, [Ljava/lang/Object;
++
++    invoke-static {v2, p0, p1}, Lcom/android/camera/log/Log;->d(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
++
++    return v3
++
++    :amethyst_front_eis
+     iget v6, p0, Lhq/f;->b:I
+ 
+     invoke-static {v6, v5, v1}, Ll9/h;->f1(IILl9/g;)Z

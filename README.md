@@ -136,7 +136,7 @@ The extractor:
 The vendor repository stores the result as `MiuiCamera.part_*` (26214400-byte
 chunks, marked binary in `.gitattributes`). `vendorsetup.sh` joins them when
 `MiuiCamera.apk` is missing or older than any part. The current parts join
-to SHA-256 `84e87aa297d86ca64e6e6a772bd280788cff387b917b06bc427b6204d657549f`.
+to SHA-256 `fef0ced42008b520e25c2bcdf95fb089810119cb7015f58751994eeab0d1fbe1`.
 `MiuiCamera.apk` itself is declared in this repository's `Android.bp` (via
 the `MiuiCamera-amethyst-apk` filegroup) because it is `EXTRACT_ONLY`.
 
@@ -175,6 +175,7 @@ Each patch carries its own rationale and the 6.7 -> 6.8 class names in its heade
 | 0014 | Hide video filters whose colour table the firmware doesn't ship | houji, amethyst LUT path |
 | 0015 | Fix HEIF saving with frame watermarks | houji |
 | 0016 | Save JPEG photos as Ultra HDR (estimated gain map) | houji |
+| 0017 | Turn off front camera stabilization at 60 fps (the HAL's EIS buffer count fails stream setup) | amethyst |
 
 "houji" is [spundone/houji-miuicamera-port](https://github.com/spundone/houji-miuicamera-port)
 (MIT, © 2026 spundone), aosp/patches/6.8.002090.2 at `0d105b94`. Its patches
@@ -184,6 +185,15 @@ are in `compat/dev/spundone/xcam17` with houji's `LICENSE`.
 6.7's front 1080p60 patch was not carried over: the tester's dumpsys showed
 that the front `CustomHFRFpsTable` already lists 1920x1080@60, so it did
 nothing, and 6.8's code path is the same.
+
+Front 60 fps did fail, but for a different reason (0017). The front camera
+reports `videoStabilization.1080p60fpsSupported`, so the app turned EIS on.
+With EIS at 60 fps the HAL asks for more recorder-stream buffers than the
+encoder's input surface holds (over 64 slots). cameraserver's
+`extendSlotCount(65)` returns `-38`, the session fails with "Unsupported set
+of inputs/outputs", and the app closes after its error countdown. 0017 reports
+EIS off for front-facing cameras at 60 fps; front 30 fps and the rear cameras
+keep stabilization.
 
 ## Settings
 
@@ -250,6 +260,6 @@ telephoto in it.
 * Photo (including MIVI / night), portrait, video (playback, which needs
   0010), pro, document, short video and short film.
 * Ultra HDR photos in Google Photos and the HEIF + frame watermark case.
-* Haptics, video filters, front 60 fps with the fill light.
+* Haptics, video filters, front 60 fps (with and without the fill light).
 * Camera extensions through `CameraExtensionsProxyXiaomi`.
 * The themed icon.
