@@ -1,0 +1,41 @@
+Subject: [PATCH] amethyst: hide video filters without a colour table
+
+6.8's video filter list includes filters whose colour table amethyst's
+firmware doesn't ship; picking one turns the preview black. Drop items
+whose table id has no PNG under /vendor/etc/camera/videofilter (amethyst)
+or /odm/etc/camera/videofilter.
+
+Ported from houji-miuicamera-port (MIT, (c) 2026 spundone): patch "video-filter-luts"
+of aosp/patches/6.8.002090.2/patches.json, applied with its xcampatch.py.
+The helper is compat/dev/spundone/xcam17/aosp/Video.java.
+
+diff --git a/smali/r2/a.smali b/smali/r2/a.smali
+index a76d4b7d37dcf77057035e6003e50038113ccf98..145aa2ed293a67b346b1fcada99b75b36ed9cc4c 100644
+--- a/smali/r2/a.smali
++++ b/smali/r2/a.smali
+@@ -182,6 +182,25 @@
+ .end method
+ 
+ .method public final getItems()Ljava/util/List;
++    .locals 4
++    .annotation system Ldalvik/annotation/Signature;
++        value = {
++            "()",
++            "Ljava/util/List<",
++            "Lcom/android/camera/data/data/d;",
++            ">;"
++        }
++    .end annotation
++
++    invoke-direct/range {p0 .. p0}, Lr2/a;->getItems$xcam()Ljava/util/List;
++    move-result-object v0
++    move-object/16 v3, v0
++    invoke-static/range {v3 .. v3}, Ldev/spundone/xcam17/aosp/Video;->filterItems(Ljava/util/List;)Ljava/util/List;
++    move-result-object v0
++    return-object v0
++.end method
++
++.method private final getItems$xcam()Ljava/util/List;
+     .locals 1
+     .annotation system Ldalvik/annotation/Signature;
+         value = {

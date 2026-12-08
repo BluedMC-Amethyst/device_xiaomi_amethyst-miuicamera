@@ -10,7 +10,7 @@ soong_namespace {
     ],
 }
 
-// Camera 6.7.000070.0, patched during extraction (see README.md).
+// Camera 6.8.002090.2, patched during extraction (see README.md).
 android_app_import {
     name: "MiuiCamera",
     owner: "xiaomi",
@@ -44,4 +44,21 @@ runtime_resource_overlay {
     manifest: "overlay/MiuiCameraIconOverlay/AndroidManifest.xml",
     resource_dirs: ["overlay/MiuiCameraIconOverlay/res"],
     product_specific: true,
+}
+
+// Watermark file sync for Camera 6.8: a minimal vendor MiSys service (see
+// misys/service.cpp and README.md).
+cc_binary {
+    name: "vendor.xiaomi.hardware.misys-service.amethyst",
+    relative_install_path: "hw",
+    vendor: true,
+    srcs: ["misys/service.cpp"],
+    init_rc: ["misys/vendor.xiaomi.hardware.misys-service.amethyst.rc"],
+    vintf_fragments: ["misys/vendor.xiaomi.hardware.misys.common.xml"],
+    shared_libs: [
+        "libbase",
+        "libbinder_ndk",
+        "liblog",
+    ],
+    cflags: ["-Wall", "-Werror"],
 }

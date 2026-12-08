@@ -29,3 +29,6 @@ get_prop(platform_app, vendor_display_prop)
 get_prop(platform_app, vendor_displayfeature_prop)
 get_prop(platform_app, vendor_panel_info_prop)
 get_prop(platform_app, vendor_persist_camera_prop)
+
+# Watermark file sync through the vendor MiSys service (misys/service.cpp)
+binder_call(platform_app, vendor_misys)

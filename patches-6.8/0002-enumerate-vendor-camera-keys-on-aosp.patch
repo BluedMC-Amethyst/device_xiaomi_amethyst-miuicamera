@@ -1,0 +1,25 @@
+Subject: [PATCH] amethyst: enumerate vendor camera keys outside HyperOS
+
+Port flourite's static-capability enumeration (xiaomi-flourite-sm7635),
+as 6.7's patch did. l9/g (6.7: n9/f) only lists the HAL's vendor keys
+when H8/c.k() reports HyperOS. Keep the native Amethyst profile and actual
+HAL feature values; do not spoof HyperOS or force unsupported capture
+modes.
+
+diff --git a/smali_classes3/l9/g.smali b/smali_classes3/l9/g.smali
+index 6e484ae132355392d34d54e413e600b0d76a5048..040e0994b6ab4ade974de48cbf9e5eaca514b687 100644
+--- a/smali_classes3/l9/g.smali
++++ b/smali_classes3/l9/g.smali
+@@ -2150,12 +2150,6 @@
+ 
+     iput-object p2, p0, Ll9/g;->f:Ljava/util/HashMap;
+ 
+-    invoke-static {}, LH8/c;->k()Z
+-
+-    move-result p2
+-
+-    if-eqz p2, :cond_1
+-
+     invoke-static {p1}, LTp/b;->c(Landroid/hardware/camera2/CameraCharacteristics;)Landroid/hardware/camera2/impl/CameraMetadataNative;
+ 
+     move-result-object p2

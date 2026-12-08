@@ -1,73 +1,83 @@
-# Xiaomi Camera 6.7 for amethyst
+# Xiaomi Camera 6.8 for amethyst
 
-LineageOS 24 / Evolution X integration of Camera **6.7.000070.0** for
-amethyst (Redmi Note 14 Pro 5G, SM7635). Native libraries come from amethyst's
-stock `system_ext`.
+LineageOS 24 / Evolution X integration of Camera **6.8.002090.2** (the Xiaomi
+18 Pro CN build, the same one houji-miuicamera-port uses) for amethyst (Redmi
+Note 14 Pro+ 5G, SM7635). Native libraries come from amethyst's stock
+`system_ext`.
 
 Place this repository at `device/xiaomi/amethyst-miuicamera` and the matching
 vendor repository at `vendor/xiaomi/amethyst-miuicamera`. The amethyst device
 tree includes both when they are present (`device.mk` inherits `device.mk`,
 `BoardConfig.mk` includes `BoardConfig.mk`).
 
-## Watermarks are intentionally unsupported
+## Device profiles: Global and CN/India
 
-Camera 6.7 passes watermark images and layouts to the vendor MIVI pipeline
-through Xiaomi's MiSys common service (`vendor.xiaomi.hardware.misys.common`,
-from `hypsys_vendor`). amethyst does not ship MiSys, and this port does not
-add MiSys services, libraries, permissions or SELinux policy for watermarks.
-Instead, watermarks are switched off in the app (patches 0005-0008):
+The app loads its device profile by reflection: `com.mi.device.` +
+`Build.DEVICE` (first letter capitalised) + a suffix from
+`ro.boot.camera.config`, which the bootloader sets per SKU (`0` -> `_pro`,
+anything else -> none). amethyst ships in two camera configurations:
 
-* no watermark is drawn on photos or videos, whatever the saved preferences,
-  intents or cloud defaults say;
-* the watermark entries are gone from Settings > Photo, Settings > Video and
-  the top-bar menu, and the AI Watermark mode is not offered;
-* no watermark data is generated or sent to MIVI, at startup or at capture.
+| Variant | Profile | Cameras |
+| --- | --- | --- |
+| Global | `com.mi.device.Amethyst` | 200MP main, no telephoto; zoom stops 0.6 / 1 / 2 / 4 |
+| CN / India | `com.mi.device.Amethyst_pro` | 50MP main, 2.5x telephoto (75 mm) |
 
-What was checked:
+Camera 6.8 ships **neither profile**. Patch 0001 adds both as plain-named
+classes (the loader falls back to `Class.forName` for names missing from its
+obfuscated hash table). `Amethyst` extends 6.8's `redmi.CommonNote`;
+`Amethyst_pro` extends `Amethyst`. They carry 6.7.000070.0's amethyst values
+under 6.8's renamed methods. 112 of 6.7's 124 overrides were matched by call
+graph, logged strings and values shared with other profiles. Weak matches were
+left at `CommonNote`'s 6.8 defaults instead of guessed (the list is in the
+patch header). Test both variants: a wrong lens table shows up as wrong zoom
+stops, a missing lens or the wrong sensor size.
 
-* **Is watermark generation invoked while watermarks are off?** At capture
-  time, no. The MIVI watermark tag (`ja/d`, `Pp/c`) is built for every MIVI
-  capture, but it renders and writes data only when a watermark type bit is
-  set (`mType != 0`), and every type bit comes from `Rg/L.g()`, now always
-  false. At startup, yes: `initCloudWatermarkData` pushed every watermark
-  asset and a layout JSON to MIVI through MiSys on each launch. Patch 0008
-  stops that.
-* **Can missing MiSys crash startup, capture or post-processing?** No. The
-  AIDL client (`zn/b`) gets the service with `waitForDeclaredService`, which
-  returns null straight away when no VINTF entry exists. Every client method
-  null-checks and returns false/null, and every caller handles that. The
-  HIDL client (`zn/a`) catches the lookup failure. The other MiSys users (LUT
-  filter export, MIVI info provider) fail the same graceful way and do not
-  block capture.
+## Watermarks: vendor MiSys service
 
-Local watermark assets are still copied into app storage at startup, because
-settings code reads them. They are never sent anywhere.
+Camera 6.8 writes watermark images, fonts and layouts that the camera HAL
+reads through Xiaomi's MiSys common service
+(`vendor.xiaomi.hardware.misys.common.IMiSysImpl/default`, AIDL v2), which
+HyperOS hosts in `hypsys_vendor`. amethyst's ROMs don't have it, so this tree
+adds a small replacement, `vendor.xiaomi.hardware.misys-service.amethyst`
+(`misys/service.cpp`):
 
-## Why this works on amethyst
+* It is written directly against libbinder_ndk, using the transaction codes and
+  parcel layouts of the AIDL v2 stub the app bundles (interface hash
+  `f94424d9…`). No Xiaomi AIDL or libraries are needed.
+* It serves only file operations, and only below `/data/vendor/camera` and
+  `/mnt/vendor/persist/camera` (realpath-checked, no `..`, the roots themselves
+  can't be erased). Writes are atomic (temporary file + rename) and readable by
+  the `camera` group. Reads are capped at 512 KiB.
+* `MiSysSetProp` is refused, and the virtual camera calls answer "unsupported".
+* Failures return a binder error, which the app's proxy raises as
+  `RemoteException`. Every call site in the app catches it.
 
-* The app picks its device profile by reflection:
-  `com.mi.device.` + `Build.DEVICE` with the first letter capitalised. On
-  amethyst that loads the native `com.mi.device.Amethyst` profile, which
-  extends `redmi.CommonNote`. No profile spoofing is needed.
-* `CommonNote` already lists Night (mode `0xad`), and its super-night check
-  (`Z6()`) is already true. So flourite's Night patches (their 0005 profile
-  hunk and 0007) are not needed and are not applied.
-* JNI coverage: every native method `MiCamAlgoInterfaceJNI` and `MiaNodeJNI`
-  declare is exported by amethyst's libraries. The only exception is
-  `MiCamAlgoInterfaceJNI.dumpGcov`, a coverage debug hook.
-  `libcamera_algoup_jni` is the same build as flourite's OS3.0.306 library
-  (GNU build ID `4186ace3…`). `libcamera_mianode_jni` is a different build
-  (`60286d12…`, flourite has `1f42c0cd…`) with identical JNI exports.
+Wiring: `misys/*.rc` (runs as `system`, groups `camera`/`cameraserver`), a VINTF
+manifest fragment, an optional framework compatibility matrix entry
+(`BoardConfig.mk`), and `sepolicy/vendor/vendor_misys.te`. The service type and
+`service_contexts` entry already existed in the amethyst policy. Camera (as
+`platform_app`) may call it.
 
-## Native library fixups
+So 6.7's patches that switched watermarks off are gone. Patch 0015 fixes HEIF
+saving with frame watermarks.
+
+## JNI and native libraries
+
+* Camera 6.8 declares exactly the same native methods as 6.7 in
+  `MiCamAlgoInterfaceJNI` (13) and `MiaNodeJNI` (3). All 23 `com.xiaomi.engine`
+  classes the JNI libraries reach by name have identical fields and methods. The
+  stock amethyst libraries (below) therefore still fit.
+* The APK's own `lib/arm64-v8a` libraries need no system library that 6.7's
+  didn't.
+
+### Native library fixups
 
 Both JNI libraries contain `getANativeWindow()`, which calls
 `Surface::connect(int, const sp<SurfaceListener>&, bool)` through vtable
 slot `0x158`. In LineageOS 23.2 and 24.0 `Surface.h` that slot is
 `detachNextBuffer()`. `connect()` is at `0x150`. `extract-files.py`
 therefore rewrites `ldr x8, [x8, #0x158]` to `#0x150` (`08 AD 40 F9` ->
-`08 A9 40 F9`, exactly one match per library) in **both** libraries. Earlier
-trees patched only `libcamera_algoup_jni`.
+`08 A9 40 F9`, exactly one match per library) in **both** libraries.
 
 Also checked against lineage-24.0:
 
@@ -79,26 +89,17 @@ Also checked against lineage-24.0:
   `CameraMetadata::getTagFromName/getAndLock/unlock`,
   `VendorTagDescriptorCache`, `AHardwareBuffer_*`) exist with the same
   mangling.
-* `libgui_shim_miuicamera` has been removed. It only defined
-  `BnProducerListener::onBufferDetached(int)`, which none of these libraries
-  imports.
 * `libmicampostproc_client` keeps its `remove_needed('libhidltransport.so')`.
   The app reaches campostproc through Java `HwBinder` and does not load this
   library.
 
-The committed `libcamera_algoup_jni.xiaomi.so` is byte-identical to stock +
-the fixups above. `libcamera_mianode_jni.xiaomi.so` was produced from the
-previously committed blob by dropping the shim `DT_NEEDED` with patchelf and
-applying the same `sig_replace`. The next extraction from a stock dump replaces
-it with the canonical bytes.
-
 ## Extraction
 
-Set `AMETHYST_MIUI_CAMERA_APK` to an unmodified 6.7.000070.0 APK, then run
+Set `AMETHYST_MIUI_CAMERA_APK` to an unmodified 6.8.002090.2 APK, then run
 `extract-files.py` against an amethyst stock dump:
 
 ```
-export AMETHYST_MIUI_CAMERA_APK=/path/to/com.android.camera_6.7.000070.0.apk
+export AMETHYST_MIUI_CAMERA_APK=/path/to/com.android.camera_6.8.002090.2.apk
 ./extract-files.py /path/to/amethyst-dump
 ```
 
@@ -113,28 +114,29 @@ The vendor `Android.bp`, `Android.mk`, `BoardConfigVendor.mk` and
 `amethyst-miuicamera-vendor.mk` are exactly what lineage-24.0 extract-utils
 generates. Do not edit them by hand.
 
-Accepted SHA-256 values (see `camera_apk_source.py`):
+Accepted SHA-256 (see `camera_apk_source.py`):
 
 | APK | SHA-256 |
 | --- | --- |
-| `com.android.camera_6.7.000070.0_MemeOSUpdates.com.apk` | `c7e266965591aef896026a2eccb9c15e4ed38edfc9507754360b6e11f2677dfd` |
-| Rodin base pinned by flourite (`d9211130`, parts 00-08) | `259c761925d1be2ce6d5cbbc3986042dbaaf3c5476c88cbc358aab85f70c20e1` |
+| `com.android.camera_6.8.002090.2_MemeOSUpdates.com.apk` | `729b0b193d1684e7c14ed0ca56ba15247d58016c70164329de233b49727a2c48` |
 
 The extractor:
 
 1. drops the APK's v1 signature (the platform key re-signs the app at build time),
-2. applies `patches-6.7` with apktool,
-3. restores every entry except `classes.dex`, `classes4.dex`, `classes5.dex`
-   and the manifest byte-for-byte from the base APK,
-4. compiles `compat/*.java` (`AmethystProcessingService`, the MIVI foreground
-   service, and `AmethystGallery`, the gallery router) into `classes12.dex`,
-   registers the service, and adds `<queries>` for `VIEW image/*` and
-   `VIEW video/*` to the binary manifest, without rebuilding resources.
+2. applies `patches-6.8` with apktool,
+3. restores every entry except the patched DEX files (`classes`, `classes2`,
+   `classes3`, `classes4`, `classes8`, `classes10`) and the manifest
+   byte-for-byte from the base APK,
+4. compiles `compat/**/*.java` (`AmethystProcessingService`, the MIVI foreground
+   service; `AmethystGallery`, the gallery router; and the houji helpers in
+   `dev.spundone.xcam17.aosp`) into `classes11.dex`, registers the service, and
+   adds `<queries>` for `VIEW image/*` and `VIEW video/*` to the binary
+   manifest, without rebuilding resources.
 
 The vendor repository stores the result as `MiuiCamera.part_*` (26214400-byte
 chunks, marked binary in `.gitattributes`). `vendorsetup.sh` joins them when
 `MiuiCamera.apk` is missing or older than any part. The current parts join
-to SHA-256 `b3d08386aba5b474b4b7c381eeadb23bd8b73f01bf8d56c4308d15d611ed00ab`.
+to SHA-256 `fef0ced42008b520e25c2bcdf95fb089810119cb7015f58751994eeab0d1fbe1`.
 `MiuiCamera.apk` itself is declared in this repository's `Android.bp` (via
 the `MiuiCamera-amethyst-apk` filegroup) because it is `EXTRACT_ONLY`.
 
@@ -151,87 +153,113 @@ generates `CameraExtensionsProxyXiaomi` (`certificate: "platform"`,
 `system/app/CameraExtensionsProxy/`. Check it against the dump on the next
 full extraction.
 
-## Patches (`patches-6.7`)
+## Patches (`patches-6.8`)
 
-Each patch carries its own rationale in its header.
+Each patch carries its own rationale and the 6.7 -> 6.8 class names in its header.
 
 | Patch | Purpose | Source |
 | --- | --- | --- |
-| 0001 | Enumerate vendor camera keys when not on HyperOS | flourite 0003 |
-| 0002 | Keep pending MIVI captures in a camera foreground service; ignore stale image-reader callbacks | flourite 0004 |
-| 0003 | Turn video tracking on by default when the HAL supports it | generic part of flourite 0005 |
-| 0004 | Release the temporary brightness boost with `NaN` on AOSP | flourite 0006 |
-| 0005 | Watermarks off at the source: `Rg/L.g()` and the westcoast check `z.S0()` always return false | amethyst |
-| 0006 | Hide watermark entries in Settings > Photo / Video and the top-bar menu (`s2/j0`) | amethyst |
-| 0007 | Hide the AI Watermark mode; AI watermark is never enabled (`w2/a.i()`) | amethyst |
-| 0008 | Do not copy watermark assets or layout to MIVI via MiSys at startup (`watermark/a.m0()/n0()`) | amethyst |
-| 0009 | Short film (Vlog Pro, mode 219) under More, in the standard session | amethyst, after houji-miuicamera-port |
-| 0010 | Open photos in any gallery when MIUI Gallery is not installed | amethyst, idea from onyx-miuicamera |
-| 0011 | Hide the untranslated "权限受限，请联系研发" (permission restricted, contact R&D) developer toast | amethyst |
-| 0012 | Offer 1080p 60 fps on the front camera when the HAL front list declares it (skip the HFR-table check for camera 1) | amethyst |
+| 0001 | `Amethyst` (Global) and `Amethyst_pro` (CN/India) device profiles; drop R8's `final` from `CommonNote` | amethyst (6.7 values) |
+| 0002 | Enumerate vendor camera keys when not on HyperOS | flourite 0003 |
+| 0003 | Keep pending MIVI captures in a camera foreground service; ignore stale image-reader callbacks | flourite 0004 |
+| 0004 | Turn video tracking on by default when the HAL supports it | generic part of flourite 0005 |
+| 0005 | Release the temporary brightness boost with `NaN` on AOSP (now three release paths) | flourite 0006 |
+| 0006 | Short film (Vlog Pro, mode 219) in the standard session | amethyst, after houji |
+| 0007 | Open photos in any gallery when MIUI Gallery is not installed | amethyst, idea from onyx-miuicamera |
+| 0008 | Hide the untranslated "权限受限，请联系研发" (permission restricted, contact R&D) developer toast | amethyst |
+| 0009 | Tag capture requests with `com.xiaomi.sessionparams.clientName` | houji |
+| 0010 | Keep Annex-B start codes in recorded video (AOSP `MPEG4Writer`) | houji |
+| 0011 | Short video (MiLive) in the standard session | houji |
+| 0012 | Camera haptics with standard Android effects | houji |
+| 0013 | Keep 60 fps with the front screen fill light | houji |
+| 0014 | Hide video filters whose colour table the firmware doesn't ship | houji, amethyst LUT path |
+| 0015 | Fix HEIF saving with frame watermarks | houji |
+| 0016 | Save JPEG photos as Ultra HDR (estimated gain map) | houji |
+| 0017 | Turn off front camera stabilization at 60 fps (the HAL's EIS buffer count fails stream setup) | amethyst |
 
-0005-0012 only change `classes.dex`, `classes4.dex` and `classes5.dex`, which
-the extractor already rebuilds. All other camera features, modes and the MIVI photo
-processing pipeline are unchanged.
+"houji" is [spundone/houji-miuicamera-port](https://github.com/spundone/houji-miuicamera-port)
+(MIT, © 2026 spundone), aosp/patches/6.8.002090.2 at `0d105b94`. Its patches
+were applied with its `xcampatch.py` and exported as git patches. The helpers
+are in `compat/dev/spundone/xcam17` with houji's `LICENSE`.
+
+6.7's front 1080p60 patch was not carried over: the tester's dumpsys showed
+that the front `CustomHFRFpsTable` already lists 1920x1080@60, so it did
+nothing, and 6.8's code path is the same.
+
+Front 60 fps did fail, but for a different reason (0017). The front camera
+reports `videoStabilization.1080p60fpsSupported`, so the app turned EIS on.
+With EIS at 60 fps the HAL asks for more recorder-stream buffers than the
+encoder's input surface holds (over 64 slots). cameraserver's
+`extendSlotCount(65)` returns `-38`, the session fails with "Unsupported set
+of inputs/outputs", and the app closes after its error countdown. 0017 reports
+EIS off for front-facing cameras at 60 fps; front 30 fps and the rear cameras
+keep stabilization.
+
+## Settings
+
+| Property | Default | Effect |
+| --- | --- | --- |
+| `persist.vendor.camera.amethyst.ultrahdr` | on | `false` saves plain JPEGs (no gain map) |
+| `debug.xcam17.heic_ultrahdr` | off | also add a gain map to HEIF photos (experimental) |
 
 ## Short film
 
 `VlogProModuleEntry` (mode `0xdb`) is listed when the profile answers
-`v5()` true and `e2()` 2. `redmi.CommonNote` turns it on for `Darwin`; the
-`Amethyst` profile turns both off. Patch 0009 turns them on. Its module device
-asked the HAL for Xiaomi's vlog session `0x800c`, which amethyst's profile never
-used and which the Xiaomi 14 HAL refused in houji-miuicamera-port's testing, so
-it now uses the standard session (`0`), as houji does. To try the vlog session
-on a device, drop the `E3/b.smali` hunk from 0009.
+`m3()` true and `k1()` 2, which the 0001 profile does. Its module device
+asked the HAL for Xiaomi's vlog session `0x800c`, which amethyst's profile
+never used and which the Xiaomi 14 HAL refused in houji-miuicamera-port's
+testing, so 0006 uses the standard session (`0`), as houji does.
 
 ## Gallery
 
-The camera's thumbnail and gallery button only targeted MIUI Gallery. Patch 0010
+The camera's thumbnail and gallery button only targeted MIUI Gallery. Patch 0007
 passes those intents through `AmethystGallery.route()`. With MIUI Gallery
-installed nothing changes; without it, the photo opens with `ACTION_VIEW` in the
+installed nothing changes. Without it, the photo opens with `ACTION_VIEW` in the
 default gallery (Glimpse, Google Photos, Fossify Gallery, ...) or the system
-app picker. If no gallery is installed, the picker says so instead of the camera
-crashing.
+app picker.
 
 ## Launcher icon
 
-The app ships only a WebP launcher icon, so themed icons (Android 13+,
-including Material 3 Expressive launchers) can't tint it.
-`MiuiCameraIconOverlay` is a static overlay in `/product/overlay` that replaces
-`@mipmap/fl6` with an adaptive icon that has a monochrome layer. The vector
-layers come from
-[spundone/houji-miuicamera-port](https://github.com/spundone/houji-miuicamera-port)
-(MIT). The camera declares nothing overlayable, so the overlay targets SDK 28,
-as houji's does.
+The app ships only a WebP launcher icon (`@mipmap/fj5` in 6.8, `fl6` in 6.7),
+so themed icons (Android 13+) can't tint it. `MiuiCameraIconOverlay` is a static
+overlay in `/product/overlay` that replaces it with an adaptive icon that has a
+monochrome layer. The vector layers come from houji-miuicamera-port (MIT).
 
-## Not enabled: these need amethyst's HAL
+## Not ported from houji
 
-These features are in the APK, but the `Amethyst` profile turns them off and
-each one depends on camera HAL support that couldn't be checked without a
-device. Enabling them blindly can produce unprocessed photos or crash the
-camera provider (houji-miuicamera-port hit both on the Xiaomi 14).
-
-| Feature | Profile gate | What it needs from the HAL |
-| --- | --- | --- |
-| Style (Leica Vibrant / Authentic) and Style ORIG | `q4()` (`isSupportCvType`); ORIG also needs style-mask bit 3 | `xiaomi.capabilities.stylizationTypeMask`; the look is rendered by the HAL from `com.xiaomi.sessionparams.stylizationType` |
-| Essential Moment (Leica Essential / Legendary, M9 / M3 / M10-R) | `Te/b.W0()` (`isSupportLegendaryMode`) | `com.xiaomi.sessionparams.legendMode`. houji renders it in the app with the community Leica port's code, which targets camera 6.8 and isn't redistributable |
-| Fastshot (Street) | `K3()`, `u5()`, `F2()` | `xiaomi.supportedfeatures.streetFeatureMask` |
-| Movie (cinematic) | `A2()` | `supportedfeatures.cinematic` |
-
-To check, run this on an amethyst running this build:
+These depend on houji's lens tables, Xiaomi 14 HAL masks or HyperOS pieces:
+Fastshot / Street, lens switching while recording, Dolby Vision, the Leica
+looks and Essential Moment, UHD, saliency, consent regions and the style
+script. The profile gates are left as 6.7's amethyst profile had them. To see
+what amethyst's HAL offers:
 
 ```
 adb shell dumpsys media.camera | grep -E 'stylizationTypeMask|legendMode|streetFeatureMask|supportedfeatures.cinematic'
 ```
 
+### Lens switching while recording on Global
+
+Not possible on the Global HAL. Video switches lenses mid-recording only on the
+video SAT camera (role 62). On Global, `camxoverridesettings_global.txt` sets
+`filterRoleId=60|62`, but removing it doesn't help. The ultra-wide + wide
+logical camera (id 4, physical `[2 0]`) reports
+`android.control.zoomRatioRange [1.0, 10.0]`: the ultra-wide is only its
+portrait aux camera, not part of its zoom transitions
+(`enableSatZoomingButton` is off on Global). Video on that camera clamps 0.6x
+to 1x, so 0.6x stops working. Its `com.xiaomi.camera.videosat.zoomRange` of
+0.6-10 is only a static default. CN/India's layout (`amethyst.xml`) has the
+telephoto in it.
+
 ## Testing still needed on device
 
-* Photo (including MIVI/night), portrait, video, pro and document modes, plus
-  post-processing in the background (patch 0002), on LineageOS 24 and
-  Evolution X.
-* Anything that uses `getANativeWindow` (MiaNode / algo-up paths), now that
-  both libraries call `connect()` correctly.
+* **Both variants**: Global (`Amethyst`) and CN/India (`Amethyst_pro`). Check
+  lenses, zoom stops, 200MP / 50MP modes and the telephoto.
+* The MiSys service: `vendor.misys-amethyst` running, no SELinux denials,
+  and watermarks (device, frame, time) on photos and videos. The service and
+  policy have only been syntax-checked, not built.
+* Photo (including MIVI / night), portrait, video (playback, which needs
+  0010), pro, document, short video and short film.
+* Ultra HDR photos in Google Photos and the HEIF + frame watermark case.
+* Haptics, video filters, front 60 fps (with and without the fill light).
 * Camera extensions through `CameraExtensionsProxyXiaomi`.
-* Short film: recording a template with several segments, and saving it.
-* Thumbnail and gallery button with and without MIUI Gallery installed.
-* The themed icon on the launcher (Launcher3 / Pixel Launcher).
+* The themed icon.

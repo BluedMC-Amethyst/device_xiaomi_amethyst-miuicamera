@@ -1,0 +1,126 @@
+Subject: [PATCH] amethyst: tag capture requests with the client name
+
+Qualcomm's CamX reads the vendor tag com.xiaomi.sessionparams.clientName
+from capture requests and passes it to strcmp(). HyperOS's framework sets
+it; AOSP does not. Route the camera's 10 CameraDevice.create*CaptureRequest
+calls through ClientName, which stamps "com.android.camera" on each new
+builder. A HAL without the tag is left alone.
+
+Ported from houji-miuicamera-port (MIT, (c) 2026 spundone): patch "client-name"
+of aosp/patches/6.8.002090.2/patches.json, applied with its xcampatch.py.
+The helper is compat/dev/spundone/xcam17/aosp/ClientName.java.
+
+diff --git a/smali_classes3/com/faceunity/core/camera/impl/FUCamera2Impl.smali b/smali_classes3/com/faceunity/core/camera/impl/FUCamera2Impl.smali
+index 20ce3b91af4db3d4522d1c04a693c8acf3b4262b..65d7ae95c3b574944fad5cb77e7d80a92deb7cc2 100644
+--- a/smali_classes3/com/faceunity/core/camera/impl/FUCamera2Impl.smali
++++ b/smali_classes3/com/faceunity/core/camera/impl/FUCamera2Impl.smali
+@@ -2182,7 +2182,7 @@
+ 
+     const/4 v2, 0x1
+ 
+-    invoke-virtual {v1, v2}, Landroid/hardware/camera2/CameraDevice;->createCaptureRequest(I)Landroid/hardware/camera2/CaptureRequest$Builder;
++    invoke-static {v1, v2}, Ldev/spundone/xcam17/aosp/ClientName;->createCaptureRequest(Landroid/hardware/camera2/CameraDevice;I)Landroid/hardware/camera2/CaptureRequest$Builder;
+ 
+     move-result-object v1
+ 
+diff --git a/smali_classes3/ma/d0.smali b/smali_classes3/ma/d0.smali
+index 55f31a739edd78076e51af29530f54c90f4efac6..2b3b111897c0c4e4fe618e5aa013f447555e98d9 100644
+--- a/smali_classes3/ma/d0.smali
++++ b/smali_classes3/ma/d0.smali
+@@ -71,7 +71,7 @@
+ 
+     :cond_2
+     :goto_0
+-    invoke-virtual {p1, v0}, Landroid/hardware/camera2/CameraDevice;->createCaptureRequest(I)Landroid/hardware/camera2/CaptureRequest$Builder;
++    invoke-static {p1, v0}, Ldev/spundone/xcam17/aosp/ClientName;->createCaptureRequest(Landroid/hardware/camera2/CameraDevice;I)Landroid/hardware/camera2/CaptureRequest$Builder;
+ 
+     move-result-object p1
+ 
+diff --git a/smali_classes4/th/b.smali b/smali_classes4/th/b.smali
+index a39ed93557b3bf5865f515c9f0b42ec81ea4839b..37cdc0813cf3ef8804b67c147c568c94bb2a8ab3 100644
+--- a/smali_classes4/th/b.smali
++++ b/smali_classes4/th/b.smali
+@@ -70,7 +70,7 @@
+ 
+     :cond_2
+     :goto_0
+-    invoke-virtual {p0, v0}, Landroid/hardware/camera2/CameraDevice;->createCaptureRequest(I)Landroid/hardware/camera2/CaptureRequest$Builder;
++    invoke-static {p0, v0}, Ldev/spundone/xcam17/aosp/ClientName;->createCaptureRequest(Landroid/hardware/camera2/CameraDevice;I)Landroid/hardware/camera2/CaptureRequest$Builder;
+ 
+     move-result-object p0
+ 
+diff --git a/smali_classes8/com/xiaomi/camera/imagecodec/impl/QcomRaw2YuvReprocessor.smali b/smali_classes8/com/xiaomi/camera/imagecodec/impl/QcomRaw2YuvReprocessor.smali
+index eac1907bf1813974c983e9049611daf1591c5059..0ac10348cfc4e03fe4d31838674465ddbbd1aec1 100644
+--- a/smali_classes8/com/xiaomi/camera/imagecodec/impl/QcomRaw2YuvReprocessor.smali
++++ b/smali_classes8/com/xiaomi/camera/imagecodec/impl/QcomRaw2YuvReprocessor.smali
+@@ -926,7 +926,7 @@
+ 
+     const/4 p2, 0x2
+ 
+-    invoke-virtual {p1, p2}, Landroid/hardware/camera2/CameraDevice;->createCaptureRequest(I)Landroid/hardware/camera2/CaptureRequest$Builder;
++    invoke-static {p1, p2}, Ldev/spundone/xcam17/aosp/ClientName;->createCaptureRequest(Landroid/hardware/camera2/CameraDevice;I)Landroid/hardware/camera2/CaptureRequest$Builder;
+ 
+     move-result-object p1
+ 
+@@ -946,7 +946,7 @@
+ 
+     iget-object p2, p0, Lcom/xiaomi/camera/imagecodec/impl/QcomRaw2YuvReprocessor;->mOfflineCameraDevice:Landroid/hardware/camera2/CameraDevice;
+ 
+-    invoke-virtual {p2, p1}, Landroid/hardware/camera2/CameraDevice;->createReprocessCaptureRequest(Landroid/hardware/camera2/TotalCaptureResult;)Landroid/hardware/camera2/CaptureRequest$Builder;
++    invoke-static {p2, p1}, Ldev/spundone/xcam17/aosp/ClientName;->createReprocessCaptureRequest(Landroid/hardware/camera2/CameraDevice;Landroid/hardware/camera2/TotalCaptureResult;)Landroid/hardware/camera2/CaptureRequest$Builder;
+ 
+     move-result-object p1
+ 
+@@ -1671,7 +1671,7 @@
+     :try_start_1
+     iget-object v3, p0, Lcom/xiaomi/camera/imagecodec/impl/QcomRaw2YuvReprocessor;->mOfflineCameraDevice:Landroid/hardware/camera2/CameraDevice;
+ 
+-    invoke-virtual {v3, v4}, Landroid/hardware/camera2/CameraDevice;->createReprocessCaptureRequest(Landroid/hardware/camera2/TotalCaptureResult;)Landroid/hardware/camera2/CaptureRequest$Builder;
++    invoke-static {v3, v4}, Ldev/spundone/xcam17/aosp/ClientName;->createReprocessCaptureRequest(Landroid/hardware/camera2/CameraDevice;Landroid/hardware/camera2/TotalCaptureResult;)Landroid/hardware/camera2/CaptureRequest$Builder;
+ 
+     move-result-object v3
+ 
+diff --git a/smali_classes8/com/xiaomi/camera/imagecodec/impl/VirtualCameraReprocessor.smali b/smali_classes8/com/xiaomi/camera/imagecodec/impl/VirtualCameraReprocessor.smali
+index 3cc5b313794109ff05ead0b308db5d90e98e7ef8..ffa1bc54cbf7495359919aff0bbd91dd27a701f9 100644
+--- a/smali_classes8/com/xiaomi/camera/imagecodec/impl/VirtualCameraReprocessor.smali
++++ b/smali_classes8/com/xiaomi/camera/imagecodec/impl/VirtualCameraReprocessor.smali
+@@ -977,7 +977,7 @@
+ 
+     const/4 p2, 0x2
+ 
+-    invoke-virtual {p1, p2}, Landroid/hardware/camera2/CameraDevice;->createCaptureRequest(I)Landroid/hardware/camera2/CaptureRequest$Builder;
++    invoke-static {p1, p2}, Ldev/spundone/xcam17/aosp/ClientName;->createCaptureRequest(Landroid/hardware/camera2/CameraDevice;I)Landroid/hardware/camera2/CaptureRequest$Builder;
+ 
+     move-result-object p1
+ 
+@@ -999,7 +999,7 @@
+ 
+     iget-object p2, p0, Lcom/xiaomi/camera/imagecodec/impl/VirtualCameraReprocessor;->mVTCameraDevice:Landroid/hardware/camera2/CameraDevice;
+ 
+-    invoke-virtual {p2, p1}, Landroid/hardware/camera2/CameraDevice;->createReprocessCaptureRequest(Landroid/hardware/camera2/TotalCaptureResult;)Landroid/hardware/camera2/CaptureRequest$Builder;
++    invoke-static {p2, p1}, Ldev/spundone/xcam17/aosp/ClientName;->createReprocessCaptureRequest(Landroid/hardware/camera2/CameraDevice;Landroid/hardware/camera2/TotalCaptureResult;)Landroid/hardware/camera2/CaptureRequest$Builder;
+ 
+     move-result-object p1
+ 
+@@ -1889,7 +1889,7 @@
+     :try_start_1
+     iget-object v7, v1, Lcom/xiaomi/camera/imagecodec/impl/VirtualCameraReprocessor;->mVTCameraDevice:Landroid/hardware/camera2/CameraDevice;
+ 
+-    invoke-virtual {v7, v8}, Landroid/hardware/camera2/CameraDevice;->createReprocessCaptureRequest(Landroid/hardware/camera2/TotalCaptureResult;)Landroid/hardware/camera2/CaptureRequest$Builder;
++    invoke-static {v7, v8}, Ldev/spundone/xcam17/aosp/ClientName;->createReprocessCaptureRequest(Landroid/hardware/camera2/CameraDevice;Landroid/hardware/camera2/TotalCaptureResult;)Landroid/hardware/camera2/CaptureRequest$Builder;
+ 
+     move-result-object v7
+ 
+diff --git a/smali_classes8/com/xiaomi/camera/mivi/qcom/MockCameraImageReceiver.smali b/smali_classes8/com/xiaomi/camera/mivi/qcom/MockCameraImageReceiver.smali
+index 10ad7d8e925bc86238bd4a3b4fb32fba559caa55..53ac9fbba75c93786d76cef8592e3ec002dc8f00 100644
+--- a/smali_classes8/com/xiaomi/camera/mivi/qcom/MockCameraImageReceiver.smali
++++ b/smali_classes8/com/xiaomi/camera/mivi/qcom/MockCameraImageReceiver.smali
+@@ -2591,7 +2591,7 @@
+ 
+     const/4 v3, 0x2
+ 
+-    invoke-virtual {v2, v3}, Landroid/hardware/camera2/CameraDevice;->createCaptureRequest(I)Landroid/hardware/camera2/CaptureRequest$Builder;
++    invoke-static {v2, v3}, Ldev/spundone/xcam17/aosp/ClientName;->createCaptureRequest(Landroid/hardware/camera2/CameraDevice;I)Landroid/hardware/camera2/CaptureRequest$Builder;
+ 
+     move-result-object v2
+ 

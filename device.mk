@@ -7,10 +7,14 @@
 # Inherit from the proprietary version
 $(call inherit-product, vendor/xiaomi/amethyst-miuicamera/amethyst-miuicamera-vendor.mk)
 
-# Camera 6.7 (EXTRACT_ONLY in proprietary-files.txt, declared in Android.bp)
+# Camera 6.8 (EXTRACT_ONLY in proprietary-files.txt, declared in Android.bp)
 PRODUCT_PACKAGES += \
     MiuiCamera \
     MiuiCameraIconOverlay
+
+# Watermark file sync (vendor MiSys service)
+PRODUCT_PACKAGES += \
+    vendor.xiaomi.hardware.misys-service.amethyst
 
 # Default grants: keep camera/microphone/media revocable
 PRODUCT_COPY_FILES += \

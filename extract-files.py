@@ -46,7 +46,7 @@ lib_fixups: lib_fixups_user_type = {
 blob_fixups: blob_fixups_user_type = {
     'system/priv-app/MiuiCamera/MiuiCamera.apk': blob_fixup()
         .call(select_camera_apk)
-        .apktool_patch('patches-6.7')
+        .apktool_patch('patches-6.8')
         .call(restore_unchanged_dex)
         .call(add_processing_service)
         .stripzip(),

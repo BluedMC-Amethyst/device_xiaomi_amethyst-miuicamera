@@ -1,0 +1,35 @@
+Subject: [PATCH] amethyst: save JPEG photos as Ultra HDR
+
+amethyst's HAL does not produce the HDR gain map Xiaomi's "HDR display"
+photos carry. After a final JPEG is saved, add an estimated quarter-size
+gain map (highlights brightened by up to 1.5 stops) with the Ultra HDR
+container metadata, off the camera thread. The photo itself is not
+re-encoded; motion photos and files that already have a gain map are left
+alone. HEIF photos only get one with debug.xcam17.heic_ultrahdr set. Setting
+persist.vendor.camera.amethyst.ultrahdr to false turns the JPEG gain map off.
+
+Ported from houji-miuicamera-port (MIT, (c) 2026 spundone): patch "ultra-hdr"
+of aosp/patches/6.8.002090.2/patches.json, applied with its xcampatch.py.
+The helper is compat/dev/spundone/xcam17/aosp/UltraHdrJpeg.java.
+
+diff --git a/smali/l7/k.smali b/smali/l7/k.smali
+index 25e1330db4f6dce5ee1bba31f58fea3d8b440961..11d7f2310ede75531d0b54cf838ce0e3586f86bc 100644
+--- a/smali/l7/k.smali
++++ b/smali/l7/k.smali
+@@ -3707,6 +3707,16 @@
+ .end method
+ 
+ .method public final w(Landroid/net/Uri;ZLjava/lang/String;IZ)V
++    .locals 5
++
++    invoke-direct/range {p0 .. p5}, Ll7/k;->w$xcam(Landroid/net/Uri;ZLjava/lang/String;IZ)V
++    move-object/16 v3, p1
++    move/16 v4, p5
++    invoke-static/range {v3 .. v4}, Ldev/spundone/xcam17/aosp/UltraHdrJpeg;->afterNewImage(Landroid/net/Uri;Z)V
++    return-void
++.end method
++
++.method private final w$xcam(Landroid/net/Uri;ZLjava/lang/String;IZ)V
+     .locals 6
+ 
+     new-instance v0, Ljava/lang/StringBuilder;

@@ -1,0 +1,63 @@
+Subject: [PATCH] amethyst: play camera haptics with standard effects
+
+The camera's haptics (shutter, zoom ticks, mode switches, Pro dials) only
+play once its vibrator context holds a linear-motor strategy, which it
+only creates when HyperOS's miui.util.HapticFeedbackUtil exists. Give the
+context a strategy that plays Android's predefined effects instead, and map
+the HyperOS haptic ids miuix widgets send (0x10000000 and up) to standard
+HapticFeedbackConstants.
+
+Ported from houji-miuicamera-port (MIT, (c) 2026 spundone): patch "haptics-strategy, haptics-miuix"
+of aosp/patches/6.8.002090.2/patches.json, applied with its xcampatch.py.
+The helper is compat/dev/spundone/xcam17/aosp/CameraHaptics.java.
+
+diff --git a/smali_classes2/Rr/d.smali b/smali_classes2/Rr/d.smali
+index 776ef2f35d455756dd873002450582bae1c8f8c9..cb43f715dbcd596c9abb621ce5145fb058a8fda6 100644
+--- a/smali_classes2/Rr/d.smali
++++ b/smali_classes2/Rr/d.smali
+@@ -137,6 +137,20 @@
+ .end method
+ 
+ .method public static b()LRr/d;
++    .locals 6
++
++    invoke-static {}, LRr/d;->b$xcam()LRr/d;
++    move-result-object v0
++    move-object/16 v3, v0
++    const-string/jumbo v4, "e"
++    const-class v5, LRr/a;
++    invoke-static/range {v3 .. v5}, Ldev/spundone/xcam17/aosp/CameraHaptics;->fillStrategy(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
++    move-result-object v0
++    check-cast v0, LRr/d;
++    return-object v0
++.end method
++
++.method private static b$xcam()LRr/d;
+     .locals 2
+ 
+     sget-object v0, LRr/d;->g:LRr/d;
+diff --git a/smali_classes2/miuix/view/HapticCompat.smali b/smali_classes2/miuix/view/HapticCompat.smali
+index 8df491553f5d6712ca32a81b1e8e7e8e85e1b5c4..5930fd90d237b658b44c9d981bf08e5741c4c481 100644
+--- a/smali_classes2/miuix/view/HapticCompat.smali
++++ b/smali_classes2/miuix/view/HapticCompat.smali
+@@ -337,6 +337,20 @@
+     .annotation build Landroidx/annotation/Keep;
+     .end annotation
+ 
++    move/16 v3, p1
++    invoke-static/range {v3 .. v3}, Ldev/spundone/xcam17/aosp/CameraHaptics;->feedbackId(I)I
++    move-result v0
++    move/16 p1, v0
++    invoke-static/range {p0 .. p1}, Lmiuix/view/HapticCompat;->performHapticFeedback$xcam(Landroid/view/View;I)Z
++    move-result v0
++    return v0
++.end method
++
++.method private static performHapticFeedback$xcam(Landroid/view/View;I)Z
++    .locals 4
++    .annotation build Landroidx/annotation/Keep;
++    .end annotation
++
+     const/4 v0, 0x0
+ 
+     const-string v1, "HapticCompat"

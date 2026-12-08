@@ -1,0 +1,28 @@
+# Minimal vendor.xiaomi.hardware.misys.common.IMiSysImpl (misys/service.cpp):
+# watermark files for the camera HAL, limited to /data/vendor/camera and
+# /mnt/vendor/persist/camera.
+type vendor_misys, domain;
+type vendor_misys_exec, exec_type, vendor_file_type, file_type;
+
+init_daemon_domain(vendor_misys)
+
+binder_use(vendor_misys)
+add_service(vendor_misys, vendor_misys_service)
+
+# File trees it serves.
+allow vendor_misys vendor_data_file:dir search;
+allow vendor_misys vendor_camera_data_file:dir create_dir_perms;
+allow vendor_misys vendor_camera_data_file:file create_file_perms;
+# /mnt/vendor/persist itself is mnt_vendor_file (init.target.rc restorecons it);
+# don't use vendor_persist_type, which covers Qualcomm's neverallowed aware dir.
+allow vendor_misys mnt_vendor_file:dir search;
+allow vendor_misys camera_persist_file:dir create_dir_perms;
+allow vendor_misys camera_persist_file:file create_file_perms;
+allow vendor_misys self:capability { chown fowner };
+
+# ReadFromFile / WriteToFile map the camera app's shared memory.
+# On Android 16 the memory is an ashmem region or a memfd labelled
+# appdomain_tmpfs (the memfd_file class and platform_app_36 are Android 17).
+allow vendor_misys platform_app:fd use;
+allow vendor_misys appdomain_tmpfs:file { getattr map read write };
+allow vendor_misys ashmem_device:chr_file { getattr map read write };

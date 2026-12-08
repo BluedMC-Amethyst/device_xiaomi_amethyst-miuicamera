@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Camera 6.7.000070.0. Union of the existing amethyst list and the list that
+    Camera 6.7.000070.0, unchanged for 6.8.002090.2 (6.8 requests a subset of
+    6.7's permissions). Union of the existing amethyst list and the list that
     flourite ships for the same APK on LineageOS 24.
 -->
 <permissions>

@@ -9,6 +9,10 @@ include vendor/xiaomi/amethyst-miuicamera/BoardConfigVendor.mk
 
 MIUICAMERA_PATH := device/xiaomi/amethyst-miuicamera
 
+# MiSys (watermark file sync): the device manifest entry ships with the
+# service (vintf_fragments); the framework matrix has to list it too.
+DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += $(MIUICAMERA_PATH)/misys/framework_compatibility_matrix.xml
+
 # Properties
 TARGET_SYSTEM_PROP += $(MIUICAMERA_PATH)/system.prop
 

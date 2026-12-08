@@ -1,37 +1,22 @@
 Subject: [PATCH] amethyst: open photos in any gallery, not only MIUI Gallery
 
 The thumbnail next to the shutter, and the gallery button when there is no
-photo yet, launch intents aimed at com.miui.gallery (on some global builds
-com.google.android.apps.photos):
-
-  * F1/V2.a() builds com.android.camera.action.REVIEW (or the split-screen
-    variant) for the latest photo or video;
-  * bn/g.a() builds the same intent for the gallery-open manager;
-  * Camera's gotoGallery path starts com.miui.gallery.action.VIEW_EMPTY_PHOTO
-    or com.miui.gallery's MAIN activity when nothing has been taken yet.
-
-On LineageOS / Evolution X without MIUI Gallery, these resolve to nothing:
-the thumbnail does nothing, or a path without a catch throws
-ActivityNotFoundException.
+photo yet, launch intents aimed at com.miui.gallery. On ROMs without MIUI
+Gallery these resolve to nothing, or throw ActivityNotFoundException.
 
 Pass each intent through com.xiaomi.camera.mivi.AmethystGallery.route()
-(compat/AmethystGallery.java, compiled into classes12.dex). If the targeted
-package is installed, the intent is returned unchanged, so MIUI Gallery keeps
-its editor and watermark tools. Otherwise it becomes ACTION_VIEW for the same
-content URI with its MIME type and read permission (or MAIN +
-CATEGORY_APP_GALLERY for the empty case), so the default gallery or the
-system app picker opens it: Glimpse, Google Photos, Fossify Gallery and
-others. If no gallery is installed at all, the system picker says so instead
-of the camera throwing.
+(compat/AmethystGallery.java). If the targeted package is installed, the
+intent is returned unchanged; otherwise it becomes ACTION_VIEW for the same
+content URI (or MAIN + CATEGORY_APP_GALLERY for the empty case), so the
+default gallery or the system picker opens it.
 
-camera_manifest.add_gallery_queries() adds <queries> for VIEW image/* and
-video/* so these checks can see gallery apps on Android 11+.
+6.8 names: E1/T3.a (6.7 F1/V2.a), Qm/g.a (6.7 bn/g.a), Camera.Q4.
 
-diff --git a/smali/F1/V2.smali b/smali/F1/V2.smali
-index 7c0d852b..994a3215 100644
---- a/smali/F1/V2.smali
-+++ b/smali/F1/V2.smali
-@@ -588,6 +588,15 @@
+diff --git a/smali/E1/T3.smali b/smali/E1/T3.smali
+index 05e500b52ebdf6668b92c07743ade26d560d69c5..5192c4f1ee2e7908fba429cc198693fe732f564e 100644
+--- a/smali/E1/T3.smali
++++ b/smali/E1/T3.smali
+@@ -586,6 +586,15 @@
  
      invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
  
@@ -48,10 +33,10 @@ index 7c0d852b..994a3215 100644
  .end method
  
 diff --git a/smali/com/android/camera/Camera.smali b/smali/com/android/camera/Camera.smali
-index 769ee95d..39321ae9 100644
+index 5de66192021fa93065b45bca66a3c10995500714..b94c8b8dab1436eb76dc3808cabc7628938dd303 100644
 --- a/smali/com/android/camera/Camera.smali
 +++ b/smali/com/android/camera/Camera.smali
-@@ -23301,6 +23301,11 @@
+@@ -5092,6 +5092,11 @@
  
      invoke-virtual {v0, v2}, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
  
@@ -62,8 +47,8 @@ index 769ee95d..39321ae9 100644
 +
      const-string v2, "from_MiuiCamera"
  
-     const/4 v4, 0x1
-@@ -23352,6 +23357,11 @@
+     const/4 v3, 0x1
+@@ -5143,6 +5148,11 @@
  
      invoke-virtual {v0, v2}, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
  
@@ -72,13 +57,13 @@ index 769ee95d..39321ae9 100644
 +
 +    move-result-object v0
 +
-     if-nez p2, :cond_16
+     if-nez p2, :cond_15
  
      invoke-virtual {v7, v0}, Landroid/content/Context;->startActivity(Landroid/content/Intent;)V
-diff --git a/smali_classes5/bn/g.smali b/smali_classes5/bn/g.smali
-index c3d1ee5e..f6cb2193 100644
---- a/smali_classes5/bn/g.smali
-+++ b/smali_classes5/bn/g.smali
+diff --git a/smali_classes8/Qm/g.smali b/smali_classes8/Qm/g.smali
+index 2a84efe7bc41e98488c9e267977b8860bd6aef6e..afda863d810eec9596e73842a94117af253bc130 100644
+--- a/smali_classes8/Qm/g.smali
++++ b/smali_classes8/Qm/g.smali
 @@ -542,6 +542,15 @@
  
      invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;

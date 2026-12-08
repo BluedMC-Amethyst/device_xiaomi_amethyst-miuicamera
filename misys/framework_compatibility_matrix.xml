@@ -1,0 +1,11 @@
+<compatibility-matrix version="1.0" type="framework">
+    <!-- Watermark file sync for Camera 6.8 (misys/service.cpp). -->
+    <hal format="aidl" optional="true">
+        <name>vendor.xiaomi.hardware.misys.common</name>
+        <version>2</version>
+        <interface>
+            <name>IMiSysImpl</name>
+            <instance>default</instance>
+        </interface>
+    </hal>
+</compatibility-matrix>
