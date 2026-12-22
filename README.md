@@ -142,7 +142,7 @@ extraction empties the vendor repository.
 The vendor repository stores the result as `MiuiCamera.part_*` (26214400-byte
 chunks, marked binary in `.gitattributes`). `vendorsetup.sh` joins them when
 `MiuiCamera.apk` is missing or older than any part. The current parts join
-to SHA-256 `fe89d3928ce310f41e5130808ee8e13d130fb7628df28717fc61bfa7600e7700`.
+to SHA-256 `2cc7699a8bfb7f305572af30ef9f43404a57ad74c65618aeee52b9d6461be321`.
 `MiuiCamera.apk` itself is declared in this repository's `Android.bp` (via
 the `MiuiCamera-amethyst-apk` filegroup) because it is `EXTRACT_ONLY`.
 
@@ -184,7 +184,7 @@ Each patch carries its own rationale and the 6.7 -> 6.8 class names in its heade
 | 0017 | Turn off front camera stabilization at 60 fps (the HAL's EIS buffer count fails stream setup) | amethyst |
 | 0018 | Leica Authentic and Leica Vibrant photo styles | amethyst |
 | 0019 | Offer the Leica watermarks | amethyst |
-| 0020 | Leica video filters | amethyst |
+| 0020 | Leica filters for photos and videos | amethyst |
 | 0021 | Leica Essential (M9, M3, M10R) | amethyst, hook points from houji |
 
 "houji" is [spundone/houji-miuicamera-port](https://github.com/spundone/houji-miuicamera-port)
@@ -214,15 +214,18 @@ keep stabilization.
 
 ## Leica
 
-None of this has been tested on a device yet.
+The first ROM build with these patches had no Leica filters in the menus, and
+Leica Essential crashed the camera provider. Both are fixed in 0020 and 0021, but
+the fixed build hasn't been tested on a device yet.
 
 * **Authentic / Vibrant (0018)** are rendered by amethyst's HAL, which ships them
   (`stylizationType=0x6` in both camxoverridesettings files).
 * **Watermarks (0019)** go through the MiSys service like the others. Templates
   keep their own limits (front camera, 200MP, document, panorama).
-* **Video filters (0020)** use the firmware's own colour tables. It has no table
-  133 (Leica Brown), so 0014 hides that one.
-* **Leica Essential (0021)**: the HAL has no `legendMode`, so
+* **Filters (0020)**: photos use the app's colour tables, videos the firmware's.
+  The firmware has no table 133 (Leica Brown), so videos don't offer that one.
+* **Leica Essential (0021)** opens the same camera and session as Photo. Stock opens
+  the bokeh camera, which Global's HAL can't configure for it. The HAL has no `legendMode`, so
   `compat/AmethystLeica.java` renders the look after capture, when the photo is
   saved. The preview doesn't show it. JPEG only, up to 50MP: HEIF photos are
   saved without the look. The Exif thumbnail and any HDR gain map made for the
@@ -303,6 +306,7 @@ telephoto in it.
 * Camera extensions through `CameraExtensionsProxyXiaomi`.
 * The themed icon.
 * Leica: Authentic and Vibrant on every lens, at 50MP / 200MP and at night
-  (colours); a Leica watermark; each Leica video filter in a recorded file; M9, M3
+  (colours); a Leica watermark; each Leica filter in a photo and in a recorded
+  file; M9, M3
   (grain) and M10R in Leica Essential, with render times, SELinux denials and
   several quick shots in a row (memory).

@@ -1,14 +1,17 @@
 Subject: [PATCH] amethyst: add Leica Essential (M9, M3, M10R)
 
-Leica Essential (mode 256) uses the same HAL sessions as Photo, but the
-looks come from com.xiaomi.sessionparams.legendMode, which amethyst's HAL
-doesn't have. List the mode and render the look in the app instead:
+The looks of Leica Essential (mode 256) come from
+com.xiaomi.sessionparams.legendMode, which amethyst's HAL doesn't have. List
+the mode and render the look in the app instead:
 
 - Amethyst: answer c3() (the mode) and b3() (M10R) and add 256 to G()'s mode
   list when the looks' files are in /system/etc/miuicamera-leica. Without
   them the mode stays hidden. CommonNote.G() loses R8's "final" for this.
 - Camera2Module.updateParallelTaskData: in mode 256, note the selected look
   and the last preview result (lux, colour temperature) for the photo.
+- B2/c.c, T3/c.E: choose the camera and the session as Photo does. Stock opens
+  the bokeh camera, which Global's HAL has no 0x9005 stream config for: the
+  camera provider aborts ("get InternalStreamConfigInfo failed").
 - t7/d.a, before the photo is written: replace the JPEG with the rendered
   one. If anything fails, the photo is saved without the look.
 
@@ -20,6 +23,73 @@ spundone). compat/AmethystLeica.java does the rendering, with the native
 libraries from the vendor repository's leica/jni, which camera_apk_fixup.py
 adds to the APK.
 
+diff --git a/smali/B2/c.smali b/smali/B2/c.smali
+index bab27c46b248656a18fd4fe9c7cc0ba359d1521f..70560067254178e7267fdfcd935d5f7f403f6234 100644
+--- a/smali/B2/c.smali
++++ b/smali/B2/c.smali
+@@ -715,7 +715,7 @@
+ 
+     const/16 v13, 0x100
+ 
+-    if-eq v1, v13, :cond_48
++    if-eq v1, v13, :cond_51
+ 
+     const/16 v13, 0xb3
+ 
+diff --git a/smali/T3/c.smali b/smali/T3/c.smali
+index 982852bdc2f91fc12b3c9ffa14a8e651a9243b3f..508b0c4d02230912a3b9bfacf5a2fb287a828bf1 100644
+--- a/smali/T3/c.smali
++++ b/smali/T3/c.smali
+@@ -24,48 +24,8 @@
+ .end method
+ 
+ .method public final E(Ly3/f;)I
+-    .locals 1
+-
+-    iget-object v0, p1, Ly3/u;->d:Ll9/g;
+-
+-    invoke-static {v0}, Ll9/h;->m2(Ll9/g;)Z
+-
+-    move-result v0
+-
+-    if-eqz v0, :cond_1
+-
+-    invoke-static {}, Lcom/android/camera/data/data/F;->H()Z
+-
+-    move-result v0
+-
+-    if-eqz v0, :cond_1
+-
+-    invoke-static {}, LKr/c;->d()Z
+-
+-    move-result p1
+-
+-    iget-object p0, p0, Ly3/d;->a:Ljava/lang/String;
+-
+-    if-eqz p1, :cond_0
+-
+-    const-string p1, "getParallelOpMode: SAT lost ! use OPERATION_MODE_ALGO_UP_NORMAL"
+-
+-    invoke-static {p0, p1}, Lcom/android/camera/log/LogK;->i(Ljava/lang/String;Ljava/lang/String;)V
+-
+-    const p0, 0x9005
+-
+-    return p0
+-
+-    :cond_0
+-    const-string p1, "getParallelOpMode: SESSION_OPERATION_MODE_ALGO_UP_DUAL_BOKEH"
+-
+-    invoke-static {p0, p1}, Lcom/android/camera/log/LogK;->i(Ljava/lang/String;Ljava/lang/String;)V
+-
+-    const p0, 0x9000
+-
+-    return p0
++    .locals 0
+ 
+-    :cond_1
+     invoke-virtual {p0, p1}, Ly3/a;->A(Ly3/f;)I
+ 
+     move-result p0
 diff --git a/smali/com/android/camera/module/Camera2Module.smali b/smali/com/android/camera/module/Camera2Module.smali
 index 1e4bdc5712523a2425682d234005d2cf91c97cf6..ac11aaed9304084f4e6e63fbd04ccd15222c0485 100644
 --- a/smali/com/android/camera/module/Camera2Module.smali
