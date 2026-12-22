@@ -1,19 +1,25 @@
 Subject: [PATCH] amethyst: enable Leica Authentic and Leica Vibrant
 
-amethyst's camera HAL has the Leica styles: both camxoverridesettings files
-set stylizationType=0x6 and isLeicaTriggerNeeded=TRUE, and
+amethyst's camera HAL accepts the Leica styles: both camxoverridesettings
+files set stylizationType=0x6 and isLeicaTriggerNeeded=TRUE, and
 com.xiaomi.zsl.leica.so is in the vendor image. 6.8's CommonNote profile
 answers D2() ("isSupportCvType") false, which hides the style list and stops
 the app from sending the stylizationType tag. Answer true, for both variants.
 
-The styles are rendered by the HAL. The app itself falls back to its default
-style where it does so on Leica phones.
+On Global, the two styles looked the same: the HAL seems to have no second
+colour tuning for its main sensor. The app can render Authentic itself, as it
+does on the Xiaomi 13: C2() turns its colour tables on (preview and saved
+photos, Authentic only, picked by scene) and D() 2 selects the Xiaomi 13 set
+(lut_cvstyle_fuxi_*). Vibrant stays the HAL's normal look.
+
+CN/India (Amethyst_pro) answers C2() false: its HAL has different sensors and
+may render Authentic itself, and the table would then be applied on top.
 
 diff --git a/smali_classes3/com/mi/device/Amethyst.smali b/smali_classes3/com/mi/device/Amethyst.smali
-index 33ce3a2353b96d957ce15f48b0262b33676922dd..e933b9b9d4480c551282d0b985fa0de47466b39a 100644
+index 33ce3a2353b96d957ce15f48b0262b33676922dd..2f11b4b4c11e51a55631a2c3917940d1472914ed 100644
 --- a/smali_classes3/com/mi/device/Amethyst.smali
 +++ b/smali_classes3/com/mi/device/Amethyst.smali
-@@ -1127,3 +1127,11 @@
+@@ -1127,3 +1127,27 @@
  
      return p0
  .end method
@@ -22,6 +28,38 @@ index 33ce3a2353b96d957ce15f48b0262b33676922dd..e933b9b9d4480c551282d0b985fa0de4
 +    .locals 0
 +
 +    const/4 p0, 0x1
++
++    return p0
++.end method
++
++.method public C2()Z
++    .locals 0
++
++    const/4 p0, 0x1
++
++    return p0
++.end method
++
++.method public D()I
++    .locals 0
++
++    const/4 p0, 0x2
++
++    return p0
++.end method
+diff --git a/smali_classes3/com/mi/device/Amethyst_pro.smali b/smali_classes3/com/mi/device/Amethyst_pro.smali
+index b69178e6dfa474ff8b83fa19b399df40f90adb78..841eef6dedf0cd5f532b369be5c49786a996eee8 100644
+--- a/smali_classes3/com/mi/device/Amethyst_pro.smali
++++ b/smali_classes3/com/mi/device/Amethyst_pro.smali
+@@ -370,3 +370,11 @@
+ 
+     return-object p0
+ .end method
++
++.method public C2()Z
++    .locals 0
++
++    const/4 p0, 0x0
 +
 +    return p0
 +.end method

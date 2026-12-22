@@ -142,7 +142,7 @@ extraction empties the vendor repository.
 The vendor repository stores the result as `MiuiCamera.part_*` (26214400-byte
 chunks, marked binary in `.gitattributes`). `vendorsetup.sh` joins them when
 `MiuiCamera.apk` is missing or older than any part. The current parts join
-to SHA-256 `2cc7699a8bfb7f305572af30ef9f43404a57ad74c65618aeee52b9d6461be321`.
+to SHA-256 `242cc2c31ed5831541335fcb403f3eed26178ca848362d915ef2312d8638e1e2`.
 `MiuiCamera.apk` itself is declared in this repository's `Android.bp` (via
 the `MiuiCamera-amethyst-apk` filegroup) because it is `EXTRACT_ONLY`.
 
@@ -214,12 +214,15 @@ keep stabilization.
 
 ## Leica
 
-The first ROM build with these patches had no Leica filters in the menus, and
-Leica Essential crashed the camera provider. Both are fixed in 0020 and 0021, but
-the fixed build hasn't been tested on a device yet.
+On Global, the filters work in photos and videos. Authentic and Vibrant looked
+the same and Leica Essential's preview didn't show the look; both are changed in
+0018 and 0021, but that build hasn't been run on a device yet.
 
-* **Authentic / Vibrant (0018)** are rendered by amethyst's HAL, which ships them
-  (`stylizationType=0x6` in both camxoverridesettings files).
+* **Authentic / Vibrant (0018)**: the app sends the style to the HAL, but Global's
+  HAL seems to have no second colour tuning for it. On Global the app
+  therefore renders Authentic with its Xiaomi 13 colour tables, in the preview and in
+  the photo. Vibrant is the HAL's normal look. On CN/India only the HAL
+  renders the styles.
 * **Watermarks (0019)** go through the MiSys service like the others. Templates
   keep their own limits (front camera, 200MP, document, panorama).
 * **Filters (0020)**: photos use the app's colour tables, videos the firmware's.
@@ -227,7 +230,9 @@ the fixed build hasn't been tested on a device yet.
 * **Leica Essential (0021)** opens the same camera and session as Photo. Stock opens
   the bokeh camera, which Global's HAL can't configure for it. The HAL has no `legendMode`, so
   `compat/AmethystLeica.java` renders the look after capture, when the photo is
-  saved. The preview doesn't show it. JPEG only, up to 50MP: HEIF photos are
+  saved. The preview shows the look's colours through a colour table made from the
+  same filter, without the vignette and M3's grain and for one fixed brightness, so
+  the photo can differ a little. JPEG only, up to 50MP: HEIF photos are
   saved without the look. The Exif thumbnail and any HDR gain map made for the
   unprocessed photo are dropped. If rendering fails, the photo is saved as it is.
 
@@ -308,5 +313,5 @@ telephoto in it.
 * Leica: Authentic and Vibrant on every lens, at 50MP / 200MP and at night
   (colours); a Leica watermark; each Leica filter in a photo and in a recorded
   file; M9, M3
-  (grain) and M10R in Leica Essential, with render times, SELinux denials and
+  (grain) and M10R in Leica Essential, in the preview and the photo, with render times, SELinux denials and
   several quick shots in a row (memory).

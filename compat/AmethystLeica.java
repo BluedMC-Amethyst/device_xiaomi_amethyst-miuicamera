@@ -23,10 +23,12 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Leica Essential (Legendary mode, module 256): M9, M3 and M10R rendered in the app after
- * capture, because amethyst's HAL has no com.xiaomi.sessionparams.legendMode. Called from
+ * capture, because amethyst's HAL has no com.xiaomi.sessionparams.legendMode. The preview gets
+ * the look's colours through the app's CV filter renderer. Called from
  * AmethystLeicaHook (patch 0021). The hook points come from houji-miuicamera-port's Leica
  * helper (MIT, (c) 2026 spundone).
  *
@@ -41,9 +43,16 @@ public final class AmethystLeica {
     private static final int MAX_PIXELS = 50000000;
     private static final float DEFAULT_LUX = 200f;
     private static final float DEFAULT_CCT = 5500f;
+    private static final String TABLE = "amethyst_leica_";
+    private static final int TABLE_SIZE = 512;
+    private static final int TABLE_CANVAS = 2048;
+    private static final float TABLE_LUX = 250f;
 
     /** Look and last preview result per photo task, from the shutter until it is saved. */
     private static final Map<Object, Object[]> PENDING = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** The looks' colour tables for the preview. */
+    private static final Map<String, int[]> TABLES = new ConcurrentHashMap<>();
 
     private AmethystLeica() {}
 
@@ -70,6 +79,78 @@ public final class AmethystLeica {
         int[] out = Arrays.copyOf(modes, modes.length + 1);
         out[modes.length] = MODULE;
         return out;
+    }
+
+    /** The preview's colour table for a look, by the name {@link #previewTable} knows. */
+    public static String tableName(String look) {
+        return TABLE + (look == null ? "M9" : look);
+    }
+
+    /**
+     * The table for a name from {@link #tableName}, or null for the app's own tables. Called on
+     * the preview's GL thread; the caller recycles the bitmap.
+     */
+    public static Bitmap previewTable(String name) {
+        if (name == null || !name.startsWith(TABLE)) return null;
+        String look = name.substring(TABLE.length());
+        try {
+            int[] table = TABLES.get(look);
+            if (table == null) {
+                table = makeTable(look);
+                // Later looks shouldn't have to wait for a photo that is being rendered.
+                new Thread(AmethystLeica::makeTables, TAG).start();
+            }
+            return Bitmap.createBitmap(table, TABLE_SIZE, TABLE_SIZE, Bitmap.Config.ARGB_8888);
+        } catch (Throwable t) {
+            Log.e(TAG, look + ": no preview table", t);
+            return null;
+        }
+    }
+
+    private static void makeTables() {
+        try {
+            for (String look : new String[] {"M9", "M3", "M10R"}) makeTable(look);
+        } catch (Throwable t) {
+            Log.w(TAG, "preview tables", t);
+        }
+    }
+
+    /**
+     * Runs the look on the app's identity table (64 tiles of 64x64: red across, green down, blue
+     * by tile). The table sits in the middle of a larger grey canvas, where the look's
+     * vignette has almost no effect.
+     */
+    private static synchronized int[] makeTable(String look) {
+        int[] table = TABLES.get(look);
+        if (table != null) return table;
+        long start = SystemClock.elapsedRealtime();
+        table = new int[TABLE_SIZE * TABLE_SIZE];
+        for (int y = 0; y < TABLE_SIZE; y++) {
+            for (int x = 0; x < TABLE_SIZE; x++) {
+                int blue = y / 64 * 8 + x / 64;
+                table[y * TABLE_SIZE + x] = 0xFF000000 | level(x % 64) << 16 | level(y % 64) << 8 | level(blue);
+            }
+        }
+        Bitmap canvas = Bitmap.createBitmap(TABLE_CANVAS, TABLE_CANVAS, Bitmap.Config.ARGB_8888);
+        try {
+            int at = (TABLE_CANVAS - TABLE_SIZE) / 2;
+            canvas.eraseColor(0xFF808080);
+            canvas.setPixels(table, 0, TABLE_SIZE, at, at, TABLE_SIZE, TABLE_SIZE);
+            if (!MadridLegendary.applyFilter(canvas, parameters(look), TABLE_LUX, DEFAULT_CCT, 1f)) {
+                throw new IllegalStateException("filter failed");
+            }
+            if ("M3".equals(look)) grayscale(canvas);
+            canvas.getPixels(table, 0, TABLE_SIZE, at, at, TABLE_SIZE, TABLE_SIZE);
+        } finally {
+            canvas.recycle();
+        }
+        TABLES.put(look, table);
+        Log.i(TAG, look + ": preview table in " + (SystemClock.elapsedRealtime() - start) + " ms");
+        return table;
+    }
+
+    private static int level(int step) {
+        return (step * 255 + 31) / 63;
     }
 
     /** At the shutter: note the look, which may change before the photo is saved. */
