@@ -1,0 +1,27 @@
+Subject: [PATCH] amethyst: enable Leica Authentic and Leica Vibrant
+
+amethyst's camera HAL has the Leica styles: both camxoverridesettings files
+set stylizationType=0x6 and isLeicaTriggerNeeded=TRUE, and
+com.xiaomi.zsl.leica.so is in the vendor image. 6.8's CommonNote profile
+answers D2() ("isSupportCvType") false, which hides the style list and stops
+the app from sending the stylizationType tag. Answer true, for both variants.
+
+The styles are rendered by the HAL. The app itself falls back to its default
+style where it does so on Leica phones.
+
+diff --git a/smali_classes3/com/mi/device/Amethyst.smali b/smali_classes3/com/mi/device/Amethyst.smali
+index 33ce3a2353b96d957ce15f48b0262b33676922dd..e933b9b9d4480c551282d0b985fa0de47466b39a 100644
+--- a/smali_classes3/com/mi/device/Amethyst.smali
++++ b/smali_classes3/com/mi/device/Amethyst.smali
+@@ -1127,3 +1127,11 @@
+ 
+     return p0
+ .end method
++
++.method public D2()Z
++    .locals 0
++
++    const/4 p0, 0x1
++
++    return p0
++.end method

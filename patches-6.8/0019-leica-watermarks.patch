@@ -1,0 +1,24 @@
+Subject: [PATCH] amethyst: offer the Leica watermarks
+
+The native watermark filter (WmNativeFilter) drops templates marked
+device_type "leica" unless Pe.b.s2() says the phone is a Leica one, which
+follows a profile value other features also read. Pass true to the filter
+only, so nothing else changes. The templates' own limits (front camera,
+200MP, document, panorama) still apply. The logo and layouts are in the APK
+and are written through the vendor MiSys service (see README.md).
+
+diff --git a/smali_classes4/Hh/t.smali b/smali_classes4/Hh/t.smali
+index 97d18e9433f62a93d83dc8e7fa845045fa788ba2..83ca8bb733190240e670c009918d17fea2935d25 100644
+--- a/smali_classes4/Hh/t.smali
++++ b/smali_classes4/Hh/t.smali
+@@ -466,9 +466,7 @@
+ 
+     move-result v11
+ 
+-    invoke-virtual {v0}, LPe/b;->s2()Z
+-
+-    move-result v6
++    const/4 v6, 0x1
+ 
+     invoke-virtual {v0}, LPe/b;->u2()Z
+ 

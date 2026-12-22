@@ -62,7 +62,23 @@ blob_fixups: blob_fixups_user_type = {
         .remove_needed('libhidltransport.so'),
 }  # fmt: skip
 
-module = ExtractUtilsModule(
+
+class CameraModule(ExtractUtilsModule):
+    def cleanup(self, *args, **kwargs):
+        # A full extraction empties the vendor repository. leica/ isn't in the stock
+        # dump, and add_processing_service needs it. Dot names survive the cleanup.
+        leica = os.path.join(self.vendor_path, 'leica')
+        hidden = os.path.join(self.vendor_path, '.leica')
+        if not os.path.isdir(leica):
+            return super().cleanup(*args, **kwargs)
+        os.rename(leica, hidden)
+        try:
+            super().cleanup(*args, **kwargs)
+        finally:
+            os.rename(hidden, leica)
+
+
+module = CameraModule(
     'amethyst-miuicamera',
     'xiaomi',
     blob_fixups=blob_fixups,

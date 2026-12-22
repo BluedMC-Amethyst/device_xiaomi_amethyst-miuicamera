@@ -1,0 +1,250 @@
+Subject: [PATCH] amethyst: add Leica Essential (M9, M3, M10R)
+
+Leica Essential (mode 256) uses the same HAL sessions as Photo, but the
+looks come from com.xiaomi.sessionparams.legendMode, which amethyst's HAL
+doesn't have. List the mode and render the look in the app instead:
+
+- Amethyst: answer c3() (the mode) and b3() (M10R) and add 256 to G()'s mode
+  list when the looks' files are in /system/etc/miuicamera-leica. Without
+  them the mode stays hidden. CommonNote.G() loses R8's "final" for this.
+- Camera2Module.updateParallelTaskData: in mode 256, note the selected look
+  and the last preview result (lux, colour temperature) for the photo.
+- t7/d.a, before the photo is written: replace the JPEG with the rendered
+  one. If anything fails, the photo is saved without the look.
+
+The HAL never sees the look, so the preview can't show it. HEIF photos and
+photos over 50MP are saved without it.
+
+The hook points come from houji-miuicamera-port's Leica helper (MIT, (c) 2026
+spundone). compat/AmethystLeica.java does the rendering, with the native
+libraries from the vendor repository's leica/jni, which camera_apk_fixup.py
+adds to the APK.
+
+diff --git a/smali/com/android/camera/module/Camera2Module.smali b/smali/com/android/camera/module/Camera2Module.smali
+index 1e4bdc5712523a2425682d234005d2cf91c97cf6..ac11aaed9304084f4e6e63fbd04ccd15222c0485 100644
+--- a/smali/com/android/camera/module/Camera2Module.smali
++++ b/smali/com/android/camera/module/Camera2Module.smali
+@@ -14144,6 +14144,18 @@
+ .method private updateParallelTaskData(LSh/t;Ll9/q0;)V
+     .locals 12
+ 
++    iget v0, p0, Lcom/android/camera/module/t;->mModuleIndex:I
++
++    const/16 v1, 0x100
++
++    if-ne v0, v1, :cond_amethyst_leica
++
++    iget-object v0, p0, Lcom/android/camera/module/t;->mCameraManager:Lk6/l;
++
++    invoke-static {p1, v0}, Lcom/xiaomi/camera/mivi/AmethystLeicaHook;->shutter(LSh/t;Lk6/l;)V
++
++    :cond_amethyst_leica
++
+     iget-object v0, p2, Ll9/q0;->a:Ll9/x1;
+ 
+     const/4 v1, 0x1
+diff --git a/smali/t7/d.smali b/smali/t7/d.smali
+index 5c43d2cfe1e5f5724cb8d7e01fc5959751e693d7..17d9670f264bda92d373b13de6a7f413b6b0d848 100644
+--- a/smali/t7/d.smali
++++ b/smali/t7/d.smali
+@@ -40,6 +40,8 @@
+ 
+     invoke-static {v1, v2}, Lwv/l;->h(Ljava/lang/Object;Ljava/lang/String;)V
+ 
++    invoke-static {v1}, Lcom/xiaomi/camera/mivi/AmethystLeicaHook;->save(LSh/t;)V
++
+     const-string v2, "algo mark: "
+ 
+     const-string v7, "BugHunter parse errorCode = "
+diff --git a/smali_classes3/com/mi/device/Amethyst.smali b/smali_classes3/com/mi/device/Amethyst.smali
+index e933b9b9d4480c551282d0b985fa0de47466b39a..3dcf590d8c975b42af5f31779f30dc4c1b3481f5 100644
+--- a/smali_classes3/com/mi/device/Amethyst.smali
++++ b/smali_classes3/com/mi/device/Amethyst.smali
+@@ -1135,3 +1135,37 @@
+ 
+     return p0
+ .end method
++
++.method public b3()Z
++    .locals 0
++
++    invoke-static {}, Lcom/xiaomi/camera/mivi/AmethystLeica;->installed()Z
++
++    move-result p0
++
++    return p0
++.end method
++
++.method public c3()Z
++    .locals 0
++
++    invoke-static {}, Lcom/xiaomi/camera/mivi/AmethystLeica;->installed()Z
++
++    move-result p0
++
++    return p0
++.end method
++
++.method public G()[I
++    .locals 0
++
++    invoke-super {p0}, L吰吼吾命吾吺命吷吶吥吺吰吶命吡吶吷吾吺命吐吼吾吾吼吽吝吼吧吶;->G()[I
++
++    move-result-object p0
++
++    invoke-static {p0}, Lcom/xiaomi/camera/mivi/AmethystLeica;->modes([I)[I
++
++    move-result-object p0
++
++    return-object p0
++.end method
+diff --git a/smali_classes3/吰吼吾命吾吺命吷吶吥吺吰吶命吡吶吷吾吺命吐吼吾吾吼吽吝吼吧吶.smali b/smali_classes3/吰吼吾命吾吺命吷吶吥吺吰吶命吡吶吷吾吺命吐吼吾吾吼吽吝吼吧吶.smali
+index 37dffe1eb1358d03f8c3598a5f715a5514e2e4b0..2a3215b01e0242d2abe5e1568a2f26a2f134dfdf 100644
+--- a/smali_classes3/吰吼吾命吾吺命吷吶吥吺吰吶命吡吶吷吾吺命吐吼吾吾吼吽吝吼吧吶.smali
++++ b/smali_classes3/吰吼吾命吾吺命吷吶吥吺吰吶命吡吶吷吾吺命吐吼吾吾吼吽吝吼吧吶.smali
+@@ -70,7 +70,7 @@
+     return p0
+ .end method
+ 
+-.method public final G()[I
++.method public G()[I
+     .locals 0
+ 
+     const/4 p0, 0x6
+diff --git a/smali_classes8/com/xiaomi/camera/mivi/AmethystLeicaHook.smali b/smali_classes8/com/xiaomi/camera/mivi/AmethystLeicaHook.smali
+new file mode 100644
+index 0000000000000000000000000000000000000000..aebeb7d7d2e3bdfd18751eb62507729257de08c1
+--- /dev/null
++++ b/smali_classes8/com/xiaomi/camera/mivi/AmethystLeicaHook.smali
+@@ -0,0 +1,131 @@
++.class public final Lcom/xiaomi/camera/mivi/AmethystLeicaHook;
++.super Ljava/lang/Object;
++
++
++# direct methods
++.method public static shutter(LSh/t;Lk6/l;)V
++    .locals 4
++
++    :try_start_0
++    invoke-static {}, Lg2/a;->a()Lr2/n1;
++
++    move-result-object v0
++
++    const-class v1, Lr2/B;
++
++    invoke-virtual {v0, v1}, LXh/b;->x(Ljava/lang/Class;)Ljava/lang/Object;
++
++    move-result-object v0
++
++    check-cast v0, Lr2/B;
++
++    const/4 v1, 0x0
++
++    if-eqz v0, :cond_0
++
++    const/16 v2, 0x100
++
++    invoke-virtual {v0, v2}, Lcom/android/camera/data/data/c;->getComponentValue(I)Ljava/lang/String;
++
++    move-result-object v1
++
++    :cond_0
++    const/4 v2, 0x0
++
++    if-eqz p1, :cond_1
++
++    invoke-interface {p1}, Lk6/l;->T()Ll9/a;
++
++    move-result-object v3
++
++    if-eqz v3, :cond_1
++
++    invoke-virtual {v3}, Ll9/a;->B()Landroid/hardware/camera2/CaptureResult;
++
++    move-result-object v2
++
++    :cond_1
++    invoke-static {p0, v1, v2}, Lcom/xiaomi/camera/mivi/AmethystLeica;->remember(Ljava/lang/Object;Ljava/lang/String;Landroid/hardware/camera2/CaptureResult;)V
++    :try_end_0
++    .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :catch_0
++
++    return-void
++
++    :catch_0
++    move-exception v0
++
++    const-string v1, "AmethystLeica"
++
++    const-string v2, "shutter hook"
++
++    invoke-static {v1, v2, v0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
++
++    return-void
++.end method
++
++.method public static save(LSh/t;)V
++    .locals 5
++
++    :try_start_0
++    iget-object v0, p0, LSh/t;->a:LSh/C;
++
++    if-eqz v0, :cond_0
++
++    iget-object v1, v0, LSh/C;->i:LVh/f;
++
++    if-eqz v1, :cond_0
++
++    iget-object v2, p0, LSh/t;->b:LSh/a;
++
++    iget v2, v2, LSh/a;->g:I
++
++    const/16 v3, 0x100
++
++    if-ne v2, v3, :cond_0
++
++    invoke-interface {v1}, LVh/f;->d()[B
++
++    move-result-object v2
++
++    invoke-virtual {p0}, LSh/t;->Q()Landroid/hardware/camera2/TotalCaptureResult;
++
++    move-result-object v3
++
++    invoke-static {p0, v2, v3}, Lcom/xiaomi/camera/mivi/AmethystLeica;->render(Ljava/lang/Object;[BLandroid/hardware/camera2/CaptureResult;)[B
++
++    move-result-object v2
++
++    if-eqz v2, :cond_0
++
++    invoke-static {v2}, LVh/g;->a(Ljava/lang/Object;)LVh/f;
++
++    move-result-object v2
++
++    iput-object v2, v0, LSh/C;->i:LVh/f;
++
++    invoke-interface {v1}, LVh/f;->release()V
++
++    iget-object v0, p0, LSh/t;->e:Lcom/xiaomi/camera/core/ExifData;
++
++    if-eqz v0, :cond_0
++
++    const/4 v1, 0x0
++
++    invoke-virtual {v0, v1}, Lcom/xiaomi/camera/core/ExifData;->setXmpMetaUtil(LQg/r;)V
++    :try_end_0
++    .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :catch_0
++
++    :cond_0
++    return-void
++
++    :catch_0
++    move-exception v0
++
++    const-string v1, "AmethystLeica"
++
++    const-string v2, "save hook"
++
++    invoke-static {v1, v2, v0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
++
++    return-void
++.end method

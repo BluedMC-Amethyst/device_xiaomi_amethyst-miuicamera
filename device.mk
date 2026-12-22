@@ -12,6 +12,9 @@ PRODUCT_PACKAGES += \
     MiuiCamera \
     MiuiCameraIconOverlay
 
+# Leica Essential's looks (the mode stays hidden without them)
+$(call inherit-product-if-exists, vendor/xiaomi/amethyst-miuicamera/leica/leica.mk)
+
 # Watermark file sync (vendor MiSys service)
 PRODUCT_PACKAGES += \
     vendor.xiaomi.hardware.misys-service.amethyst

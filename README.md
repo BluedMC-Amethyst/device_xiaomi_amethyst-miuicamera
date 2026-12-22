@@ -125,18 +125,24 @@ The extractor:
 1. drops the APK's v1 signature (the platform key re-signs the app at build time),
 2. applies `patches-6.8` with apktool,
 3. restores every entry except the patched DEX files (`classes`, `classes2`,
-   `classes3`, `classes4`, `classes8`, `classes10`) and the manifest
+   `classes3`, `classes4`, `classes5`, `classes8`, `classes10`) and the manifest
    byte-for-byte from the base APK,
 4. compiles `compat/**/*.java` (`AmethystProcessingService`, the MIVI foreground
-   service; `AmethystGallery`, the gallery router; and the houji helpers in
-   `dev.spundone.xcam17.aosp`) into `classes11.dex`, registers the service, and
-   adds `<queries>` for `VIEW image/*` and `VIEW video/*` to the binary
-   manifest, without rebuilding resources.
+   service; `AmethystGallery`, the gallery router; `AmethystLeica`, Leica
+   Essential; and the houji helpers in `dev.spundone.xcam17.aosp`) into
+   `classes11.dex`, registers the service, and adds `<queries>` for
+   `VIEW image/*` and `VIEW video/*` to the binary manifest, without rebuilding
+   resources,
+5. adds Leica Essential's two JNI libraries from the vendor repository's
+   `leica/jni` (SHA-256 pinned in `camera_apk_fixup.py`).
+
+`leica/` is not part of the stock dump, so `extract-files.py` keeps it when a full
+extraction empties the vendor repository.
 
 The vendor repository stores the result as `MiuiCamera.part_*` (26214400-byte
 chunks, marked binary in `.gitattributes`). `vendorsetup.sh` joins them when
 `MiuiCamera.apk` is missing or older than any part. The current parts join
-to SHA-256 `fef0ced42008b520e25c2bcdf95fb089810119cb7015f58751994eeab0d1fbe1`.
+to SHA-256 `fe89d3928ce310f41e5130808ee8e13d130fb7628df28717fc61bfa7600e7700`.
 `MiuiCamera.apk` itself is declared in this repository's `Android.bp` (via
 the `MiuiCamera-amethyst-apk` filegroup) because it is `EXTRACT_ONLY`.
 
@@ -176,6 +182,10 @@ Each patch carries its own rationale and the 6.7 -> 6.8 class names in its heade
 | 0015 | Fix HEIF saving with frame watermarks | houji |
 | 0016 | Save JPEG photos as Ultra HDR (estimated gain map) | houji |
 | 0017 | Turn off front camera stabilization at 60 fps (the HAL's EIS buffer count fails stream setup) | amethyst |
+| 0018 | Leica Authentic and Leica Vibrant photo styles | amethyst |
+| 0019 | Offer the Leica watermarks | amethyst |
+| 0020 | Leica video filters | amethyst |
+| 0021 | Leica Essential (M9, M3, M10R) | amethyst, hook points from houji |
 
 "houji" is [spundone/houji-miuicamera-port](https://github.com/spundone/houji-miuicamera-port)
 (MIT, © 2026 spundone), aosp/patches/6.8.002090.2 at `0d105b94`. Its patches
@@ -201,6 +211,35 @@ keep stabilization.
 | --- | --- | --- |
 | `persist.vendor.camera.amethyst.ultrahdr` | on | `false` saves plain JPEGs (no gain map) |
 | `debug.xcam17.heic_ultrahdr` | off | also add a gain map to HEIF photos (experimental) |
+
+## Leica
+
+None of this has been tested on a device yet.
+
+* **Authentic / Vibrant (0018)** are rendered by amethyst's HAL, which ships them
+  (`stylizationType=0x6` in both camxoverridesettings files).
+* **Watermarks (0019)** go through the MiSys service like the others. Templates
+  keep their own limits (front camera, 200MP, document, panorama).
+* **Video filters (0020)** use the firmware's own colour tables. It has no table
+  133 (Leica Brown), so 0014 hides that one.
+* **Leica Essential (0021)**: the HAL has no `legendMode`, so
+  `compat/AmethystLeica.java` renders the look after capture, when the photo is
+  saved. The preview doesn't show it. JPEG only, up to 50MP: HEIF photos are
+  saved without the look. The Exif thumbnail and any HDR gain map made for the
+  unprocessed photo are dropped. If rendering fails, the photo is saved as it is.
+
+Leica Essential's files are in the vendor repository's `leica/`: the parameters and
+M3's grain helper go to `/system/etc/miuicamera-leica` (`leica.mk`, and `config.fs`
+for the helper's 0755), the filter's JNI libraries into the APK. Without them in
+the ROM the mode is hidden. They come from
+[android_device_xiaomi_houji-miuicamera-port](https://github.com/spundone/android_device_xiaomi_houji-miuicamera-port)
+at `3fe643e6` and are Xiaomi/Leica proprietary, not MIT.
+
+```
+adb logcat -s AmethystLeica
+```
+
+prints the look, size and render time of each photo, or why it was skipped.
 
 ## Short film
 
@@ -228,9 +267,9 @@ monochrome layer. The vector layers come from houji-miuicamera-port (MIT).
 ## Not ported from houji
 
 These depend on houji's lens tables, Xiaomi 14 HAL masks or HyperOS pieces:
-Fastshot / Street, lens switching while recording, Dolby Vision, the Leica
-looks and Essential Moment, UHD, saliency, consent regions and the style
-script. The profile gates are left as 6.7's amethyst profile had them. To see
+Fastshot / Street, lens switching while recording, Dolby Vision, UHD, saliency, consent regions and the style
+script. Apart from Leica (0018, 0021) the profile gates are left as 6.7's amethyst
+profile had them. To see
 what amethyst's HAL offers:
 
 ```
@@ -263,3 +302,7 @@ telephoto in it.
 * Haptics, video filters, front 60 fps (with and without the fill light).
 * Camera extensions through `CameraExtensionsProxyXiaomi`.
 * The themed icon.
+* Leica: Authentic and Vibrant on every lens, at 50MP / 200MP and at night
+  (colours); a Leica watermark; each Leica video filter in a recorded file; M9, M3
+  (grain) and M10R in Leica Essential, with render times, SELinux denials and
+  several quick shots in a row (memory).
