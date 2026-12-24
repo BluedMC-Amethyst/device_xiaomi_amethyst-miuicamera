@@ -142,7 +142,7 @@ extraction empties the vendor repository.
 The vendor repository stores the result as `MiuiCamera.part_*` (26214400-byte
 chunks, marked binary in `.gitattributes`). `vendorsetup.sh` joins them when
 `MiuiCamera.apk` is missing or older than any part. The current parts join
-to SHA-256 `00d42366600e4dc54c8baf0af55d0275c152b4566abff462c61d31ac45529949`.
+to SHA-256 `7629b36247284b18171c63b79fbe0e416b1748612bad06e080d337995dc7f9ab`.
 `MiuiCamera.apk` itself is declared in this repository's `Android.bp` (via
 the `MiuiCamera-amethyst-apk` filegroup) because it is `EXTRACT_ONLY`.
 
@@ -186,6 +186,7 @@ Each patch carries its own rationale and the 6.7 -> 6.8 class names in its heade
 | 0019 | Offer the Leica watermarks | amethyst |
 | 0020 | Leica filters for photos and videos | amethyst |
 | 0021 | Leica Essential (M9, M3, M10R) | amethyst, hook points from houji |
+| 0022 | Sharpen photos half as much (Photo, Portrait, Night, Essential; not Authentic) | amethyst |
 
 "houji" is [spundone/houji-miuicamera-port](https://github.com/spundone/houji-miuicamera-port)
 (MIT, © 2026 spundone), aosp/patches/6.8.002090.2 at `0d105b94`. Its patches
@@ -210,6 +211,7 @@ keep stabilization.
 | Property | Default | Effect |
 | --- | --- | --- |
 | `persist.vendor.camera.amethyst.ultrahdr` | on | `false` saves plain JPEGs (no gain map) |
+| `persist.vendor.camera.amethyst.sharpness` | 1 | photo sharpening, 1 (soft) to 6; `2` is stock |
 | `debug.xcam17.heic_ultrahdr` | off | also add a gain map to HEIF photos (experimental) |
 
 ## Leica

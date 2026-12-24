@@ -1,0 +1,45 @@
+Subject: [PATCH] amethyst: sharpen photos less
+
+Photos could look over-processed. The app sends the HAL's default sharpness
+(org.codeaurora.qcamera3.sharpness.strength, 2 of 0-6) with every request.
+camera.qcom.milos.so multiplies its sharpening filter by half of that value,
+so 2 is 1.0x and 1 is 0.5x; 0 counts as unset and goes back to 1.0x.
+
+Send 1 in Photo, Portrait, Night and Leica Essential. Authentic keeps 2, as its
+photos already looked soft, and so do the other modes. A value the app didn't
+take from the default is left alone. persist.vendor.camera.amethyst.sharpness
+sets another value (1-6, 2 is stock).
+
+The helper is compat/AmethystSharpness.java.
+
+diff --git a/smali_classes3/l9/n0.smali b/smali_classes3/l9/n0.smali
+index 7a90ad5933f636c259e01cc825e24ffc5c12409d..e8ffbcd39b109b74845d4ed678319badceb7f670 100644
+--- a/smali_classes3/l9/n0.smali
++++ b/smali_classes3/l9/n0.smali
+@@ -1114,15 +1114,25 @@
+ .end method
+ 
+ .method public static K0(Landroid/hardware/camera2/CaptureRequest$Builder;Ll9/j0;)V
+-    .locals 1
++    .locals 2
+ 
+     if-nez p0, :cond_0
+ 
+     goto :goto_0
+ 
+     :cond_0
++    iget v0, p1, Ll9/j0;->K3:I
++
++    invoke-static {}, Lcom/android/camera/data/data/i;->o()I
++
++    move-result v1
++
+     iget p1, p1, Ll9/j0;->G0:I
+ 
++    invoke-static {p1, v0, v1}, Lcom/xiaomi/camera/mivi/AmethystSharpness;->level(III)I
++
++    move-result p1
++
+     const/4 v0, -0x1
+ 
+     if-eq p1, v0, :cond_1

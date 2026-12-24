@@ -75,6 +75,7 @@ COMPAT_CLASSES = {
     'com/xiaomi/camera/mivi/AmethystProcessingService.class',
     'com/xiaomi/camera/mivi/AmethystGallery.class',
     'com/xiaomi/camera/mivi/AmethystLeica.class',
+    'com/xiaomi/camera/mivi/AmethystSharpness.class',
     'com/codex/leicaapp/MadridLegendary.class',
 }
 COMPAT_HELPER_PACKAGE = 'dev/spundone/xcam17/aosp/'

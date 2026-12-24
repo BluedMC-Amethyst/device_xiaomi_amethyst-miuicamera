@@ -30,13 +30,14 @@ public final class UltraHdrJpeg {
      * Highlight boost, in stops (log2 of the gain): MAX_STOPS when only small highlights are
      * bright, less the more of the frame is above RAMP_START (a white wall or a sky), down to
      * MIN_STOPS. A boost of 2 stops on everything above 72% luminance lit whole frames up to
-     * 2.8 times brighter on an HDR screen; this keeps a frame within about 1.25 times.
+     * 2.8 times brighter on an HDR screen. amethyst: less than houji's 1.5 to 0.5 stops above
+     * 80%, and only the brightest parts, as photos were reported to look over-processed.
      */
-    static final float MAX_STOPS = 1.5f;
-    static final float MIN_STOPS = 0.5f;
+    static final float MAX_STOPS = 0.7f;
+    static final float MIN_STOPS = 0.2f;
     static final float BRIGHT_AREA_WEIGHT = 1.6f;
     /** sRGB luminance where the boost starts, and where it reaches its full value. */
-    static final float RAMP_START = 0.80f;
+    static final float RAMP_START = 0.88f;
     static final float RAMP_END = 1.0f;
     static final int GAIN_MAP_SAMPLE = 4;
     static final int GAIN_MAP_QUALITY = 85;

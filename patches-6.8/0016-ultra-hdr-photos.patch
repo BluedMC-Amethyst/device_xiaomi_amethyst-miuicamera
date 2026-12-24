@@ -2,7 +2,7 @@ Subject: [PATCH] amethyst: save JPEG photos as Ultra HDR
 
 amethyst's HAL does not produce the HDR gain map Xiaomi's "HDR display"
 photos carry. After a final JPEG is saved, add an estimated quarter-size
-gain map (highlights brightened by up to 1.5 stops) with the Ultra HDR
+gain map (highlights brightened by up to 0.7 stops) with the Ultra HDR
 container metadata, off the camera thread. The photo itself is not
 re-encoded; motion photos and files that already have a gain map are left
 alone. HEIF photos only get one with debug.xcam17.heic_ultrahdr set. Setting
