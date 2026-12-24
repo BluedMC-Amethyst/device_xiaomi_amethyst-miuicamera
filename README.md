@@ -142,7 +142,7 @@ extraction empties the vendor repository.
 The vendor repository stores the result as `MiuiCamera.part_*` (26214400-byte
 chunks, marked binary in `.gitattributes`). `vendorsetup.sh` joins them when
 `MiuiCamera.apk` is missing or older than any part. The current parts join
-to SHA-256 `242cc2c31ed5831541335fcb403f3eed26178ca848362d915ef2312d8638e1e2`.
+to SHA-256 `e777112ed6db40c16eaf3dd172284970dafffc35e5ac45137cea22ec5282d5c9`.
 `MiuiCamera.apk` itself is declared in this repository's `Android.bp` (via
 the `MiuiCamera-amethyst-apk` filegroup) because it is `EXTRACT_ONLY`.
 
@@ -214,9 +214,10 @@ keep stabilization.
 
 ## Leica
 
-On Global, the filters work in photos and videos. Authentic and Vibrant looked
-the same and Leica Essential's preview didn't show the look; both are changed in
-0018 and 0021, but that build hasn't been run on a device yet.
+On Global, the filters work in photos and videos. Known problems: Authentic photos
+look too soft, and in Leica Essential autofocus stopped working after zooming in, with
+lag. 0021 now sets up the zoom like Photo does, but that build hasn't been run on a
+device yet.
 
 * **Authentic / Vibrant (0018)**: the app sends the style to the HAL, but Global's
   HAL seems to have no second colour tuning for it. On Global the app

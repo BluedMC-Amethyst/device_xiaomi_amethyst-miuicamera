@@ -12,6 +12,9 @@ the mode and render the look in the app instead:
 - B2/c.c, T3/c.E: choose the camera and the session as Photo does. Stock opens
   the bokeh camera, which Global's HAL has no 0x9005 stream config for: the
   camera provider aborts ("get InternalStreamConfigInfo failed").
+- T3/c: open the session like Photo's too: xiaomi.app.module 163 (the HAL picks
+  its pipeline by it and doesn't know 256), EnableInsensorZoom and
+  smoothTransition. Without them autofocus stopped working after zooming in.
 - t7/d.a, before the photo is written: replace the JPEG with the rendered
   one. If anything fails, the photo is saved without the look.
 
@@ -44,7 +47,7 @@ index bab27c46b248656a18fd4fe9c7cc0ba359d1521f..70560067254178e7267fdfcd935d5f7f
      const/16 v13, 0xb3
  
 diff --git a/smali/T3/c.smali b/smali/T3/c.smali
-index 982852bdc2f91fc12b3c9ffa14a8e651a9243b3f..508b0c4d02230912a3b9bfacf5a2fb287a828bf1 100644
+index 982852bdc2f91fc12b3c9ffa14a8e651a9243b3f..3b229f0cf89df90d21dcdd47204629a9cabcd35a 100644
 --- a/smali/T3/c.smali
 +++ b/smali/T3/c.smali
 @@ -24,48 +24,8 @@
@@ -97,6 +100,88 @@ index 982852bdc2f91fc12b3c9ffa14a8e651a9243b3f..508b0c4d02230912a3b9bfacf5a2fb28
      invoke-virtual {p0, p1}, Ly3/a;->A(Ly3/f;)I
  
      move-result p0
+@@ -265,3 +225,81 @@
+ 
+     return-object p0
+ .end method
++
++.method public final F(Ll9/g;)Z
++    .locals 1
++
++    const/16 p0, 0x100
++
++    invoke-static {p0}, Lcom/android/camera/data/data/F;->B(I)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_0
++
++    invoke-static {p1}, Ll9/h;->a3(Ll9/g;)Z
++
++    move-result p0
++
++    return p0
++
++    :cond_0
++    invoke-static {p1}, Ll9/h;->Z2(Ll9/g;)Z
++
++    move-result p0
++
++    return p0
++.end method
++
++.method public final p(Lk6/l;)V
++    .locals 1
++
++    invoke-interface {p1}, Lk6/l;->K0()Ll9/i0;
++
++    move-result-object p0
++
++    iget-object p0, p0, Ll9/i0;->b:Ll9/A1;
++
++    sget-object p1, Lia/x0;->Y:Lia/C0;
++
++    const/16 v0, 0xa3
++
++    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
++
++    move-result-object v0
++
++    invoke-virtual {p0, p1, v0}, Ll9/A1;->a(Lia/C0;Ljava/lang/Object;)V
++
++    return-void
++.end method
++
++.method public final w(Lk6/l;)V
++    .locals 1
++
++    invoke-super {p0, p1}, Ly3/a;->w(Lk6/l;)V
++
++    invoke-interface {p1}, Lk6/l;->c()Ll9/g;
++
++    move-result-object p0
++
++    invoke-static {p0}, Ll9/h;->Z1(Ll9/g;)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_0
++
++    invoke-interface {p1}, Lk6/l;->K0()Ll9/i0;
++
++    move-result-object p0
++
++    iget-object p0, p0, Ll9/i0;->b:Ll9/A1;
++
++    sget-object p1, Lia/z0;->X:Lia/C0;
++
++    sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
++
++    invoke-virtual {p0, p1, v0}, Ll9/A1;->a(Lia/C0;Ljava/lang/Object;)V
++
++    :cond_0
++    return-void
++.end method
 diff --git a/smali/com/android/camera/features/mode/legendary/LegendaryModule.smali b/smali/com/android/camera/features/mode/legendary/LegendaryModule.smali
 index c72ecd1d039af14b46394a0c2b0818b0065f7ec0..115ae66070abf98afe846dd5a8f79e9260f8b6c1 100644
 --- a/smali/com/android/camera/features/mode/legendary/LegendaryModule.smali
