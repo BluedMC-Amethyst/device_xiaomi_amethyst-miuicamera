@@ -142,7 +142,7 @@ extraction empties the vendor repository.
 The vendor repository stores the result as `MiuiCamera.part_*` (26214400-byte
 chunks, marked binary in `.gitattributes`). `vendorsetup.sh` joins them when
 `MiuiCamera.apk` is missing or older than any part. The current parts join
-to SHA-256 `e777112ed6db40c16eaf3dd172284970dafffc35e5ac45137cea22ec5282d5c9`.
+to SHA-256 `00d42366600e4dc54c8baf0af55d0275c152b4566abff462c61d31ac45529949`.
 `MiuiCamera.apk` itself is declared in this repository's `Android.bp` (via
 the `MiuiCamera-amethyst-apk` filegroup) because it is `EXTRACT_ONLY`.
 
@@ -216,13 +216,13 @@ keep stabilization.
 
 On Global, the filters work in photos and videos. Known problems: Authentic photos
 look too soft, and in Leica Essential autofocus stopped working after zooming in, with
-lag. 0021 now sets up the zoom like Photo does, but that build hasn't been run on a
-device yet.
+lag. 0018 now makes Authentic change only the colours and 0021 sets up the zoom like
+Photo does, but that build hasn't been run on a device yet.
 
-* **Authentic / Vibrant (0018)**: the app sends the style to the HAL, but Global's
-  HAL seems to have no second colour tuning for it. On Global the app
-  therefore renders Authentic with its Xiaomi 13 colour tables, in the preview and in
-  the photo. Vibrant is the HAL's normal look. On CN/India only the HAL
+* **Authentic / Vibrant (0018)**: Global's HAL seems to have no second colour
+  tuning. There the app renders Authentic with its Xiaomi 13 colour table, in the
+  preview and in the photo, and the HAL gets the same settings for both styles.
+  Vibrant is the HAL's normal look. On CN/India only the HAL
   renders the styles.
 * **Watermarks (0019)** go through the MiSys service like the others. Templates
   keep their own limits (front camera, 200MP, document, panorama).

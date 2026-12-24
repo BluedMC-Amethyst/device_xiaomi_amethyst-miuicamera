@@ -237,7 +237,7 @@ index c72ecd1d039af14b46394a0c2b0818b0065f7ec0..115ae66070abf98afe846dd5a8f79e92
 +    return-void
 +.end method
 diff --git a/smali/com/android/camera/module/Camera2Module.smali b/smali/com/android/camera/module/Camera2Module.smali
-index 1e4bdc5712523a2425682d234005d2cf91c97cf6..ac11aaed9304084f4e6e63fbd04ccd15222c0485 100644
+index 3941539894e362bb08df708b8e27a30460f360b5..a332b0e5f2895ea072ecd7a8b5fed19c3225ab27 100644
 --- a/smali/com/android/camera/module/Camera2Module.smali
 +++ b/smali/com/android/camera/module/Camera2Module.smali
 @@ -14144,6 +14144,18 @@

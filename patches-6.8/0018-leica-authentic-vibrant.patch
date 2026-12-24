@@ -9,12 +9,265 @@ the app from sending the stylizationType tag. Answer true, for both variants.
 On Global, the two styles looked the same: the HAL seems to have no second
 colour tuning for its main sensor. The app can render Authentic itself, as it
 does on the Xiaomi 13: C2() turns its colour tables on (preview and saved
-photos, Authentic only, picked by scene) and D() 2 selects the Xiaomi 13 set
+photos, Authentic only) and D() 2 selects the Xiaomi 13 set
 (lut_cvstyle_fuxi_*). Vibrant stays the HAL's normal look.
+
+Authentic photos came out softer than Vibrant ones. With C2() on, the app also
+turned on AI scene detection in Authentic and sent stylizationType 1. Leave
+detection to its own setting (drop the getAiSceneEnabled overrides) and send 0
+where C2() is on, so that the HAL treats both styles the same and only the
+colours differ. Without detection, Authentic uses the common table.
 
 CN/India (Amethyst_pro) answers C2() false: its HAL has different sensors and
 may render Authentic itself, and the table would then be applied on top.
 
+diff --git a/smali/com/android/camera/features/mode/capture/CaptureModule.smali b/smali/com/android/camera/features/mode/capture/CaptureModule.smali
+index be512397ae7761ce2a8fe9b1df874c88647f1c75..2786c8dcf9d5166435d6666c88f6a1e608624cf1 100644
+--- a/smali/com/android/camera/features/mode/capture/CaptureModule.smali
++++ b/smali/com/android/camera/features/mode/capture/CaptureModule.smali
+@@ -2241,49 +2241,6 @@
+     return-object p0
+ .end method
+ 
+-.method public getAiSceneEnabled()Z
+-    .locals 2
+-
+-    sget-boolean v0, LPe/b;->j:Z
+-
+-    sget-object v0, LPe/b$b;->a:LPe/b;
+-
+-    iget-object v0, v0, LPe/b;->e:L蹈蹄蹆踅蹆蹂踅蹏蹎蹝蹂蹈蹎踅蹈蹄蹆蹆蹄蹅踅蹨蹄蹆蹆蹄蹅;
+-
+-    invoke-virtual {v0}, L蹈蹄蹆踅蹆蹂踅蹏蹎蹝蹂蹈蹎踅蹈蹄蹆蹆蹄蹅踅蹨蹄蹆蹆蹄蹅;->C2()Z
+-
+-    move-result v0
+-
+-    if-eqz v0, :cond_0
+-
+-    invoke-static {}, Lcom/android/camera/data/data/i;->o()I
+-
+-    move-result v0
+-
+-    invoke-static {v0}, Ljava/lang/String;->valueOf(I)Ljava/lang/String;
+-
+-    move-result-object v0
+-
+-    const-string v1, "1"
+-
+-    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+-
+-    move-result v0
+-
+-    if-eqz v0, :cond_0
+-
+-    const/4 p0, 0x1
+-
+-    return p0
+-
+-    :cond_0
+-    invoke-super {p0}, Lcom/android/camera/module/Camera2Module;->getAiSceneEnabled()Z
+-
+-    move-result p0
+-
+-    return p0
+-.end method
+-
+ .method public getCaptureExposureTime()J
+     .locals 2
+ 
+diff --git a/smali/com/android/camera/features/mode/night/photo/NightModule.smali b/smali/com/android/camera/features/mode/night/photo/NightModule.smali
+index 308c5237756a2714b2f4e10db66a9460d0efd822..60624b92b7a5772b6c5cf15688635ae649a312ab 100644
+--- a/smali/com/android/camera/features/mode/night/photo/NightModule.smali
++++ b/smali/com/android/camera/features/mode/night/photo/NightModule.smali
+@@ -141,49 +141,6 @@
+     return-void
+ .end method
+ 
+-.method public getAiSceneEnabled()Z
+-    .locals 2
+-
+-    sget-boolean v0, LPe/b;->j:Z
+-
+-    sget-object v0, LPe/b$b;->a:LPe/b;
+-
+-    iget-object v0, v0, LPe/b;->e:L蹈蹄蹆踅蹆蹂踅蹏蹎蹝蹂蹈蹎踅蹈蹄蹆蹆蹄蹅踅蹨蹄蹆蹆蹄蹅;
+-
+-    invoke-virtual {v0}, L蹈蹄蹆踅蹆蹂踅蹏蹎蹝蹂蹈蹎踅蹈蹄蹆蹆蹄蹅踅蹨蹄蹆蹆蹄蹅;->C2()Z
+-
+-    move-result v0
+-
+-    if-eqz v0, :cond_0
+-
+-    invoke-static {}, Lcom/android/camera/data/data/i;->o()I
+-
+-    move-result v0
+-
+-    invoke-static {v0}, Ljava/lang/String;->valueOf(I)Ljava/lang/String;
+-
+-    move-result-object v0
+-
+-    const-string v1, "1"
+-
+-    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+-
+-    move-result v0
+-
+-    if-eqz v0, :cond_0
+-
+-    const/4 p0, 0x1
+-
+-    return p0
+-
+-    :cond_0
+-    invoke-super {p0}, Lcom/android/camera/module/Camera2Module;->getAiSceneEnabled()Z
+-
+-    move-result p0
+-
+-    return p0
+-.end method
+-
+ .method public getColorSpaceDescriptionInner()LNu/a$k;
+     .locals 0
+ 
+diff --git a/smali/com/android/camera/features/mode/portrait/PortraitModule.smali b/smali/com/android/camera/features/mode/portrait/PortraitModule.smali
+index edcadaba2fffd631cba5792eb63fe52fc5fa66b0..1d18b1c489cacf9c12667440014437109e7d09c2 100644
+--- a/smali/com/android/camera/features/mode/portrait/PortraitModule.smali
++++ b/smali/com/android/camera/features/mode/portrait/PortraitModule.smali
+@@ -716,49 +716,6 @@
+     return-object p0
+ .end method
+ 
+-.method public getAiSceneEnabled()Z
+-    .locals 2
+-
+-    sget-boolean v0, LPe/b;->j:Z
+-
+-    sget-object v0, LPe/b$b;->a:LPe/b;
+-
+-    iget-object v0, v0, LPe/b;->e:L蹈蹄蹆踅蹆蹂踅蹏蹎蹝蹂蹈蹎踅蹈蹄蹆蹆蹄蹅踅蹨蹄蹆蹆蹄蹅;
+-
+-    invoke-virtual {v0}, L蹈蹄蹆踅蹆蹂踅蹏蹎蹝蹂蹈蹎踅蹈蹄蹆蹆蹄蹅踅蹨蹄蹆蹆蹄蹅;->C2()Z
+-
+-    move-result v0
+-
+-    if-eqz v0, :cond_0
+-
+-    invoke-static {}, Lcom/android/camera/data/data/i;->o()I
+-
+-    move-result v0
+-
+-    invoke-static {v0}, Ljava/lang/String;->valueOf(I)Ljava/lang/String;
+-
+-    move-result-object v0
+-
+-    const-string v1, "1"
+-
+-    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+-
+-    move-result v0
+-
+-    if-eqz v0, :cond_0
+-
+-    const/4 p0, 0x1
+-
+-    return p0
+-
+-    :cond_0
+-    invoke-super {p0}, Lcom/android/camera/module/Camera2Module;->getAiSceneEnabled()Z
+-
+-    move-result p0
+-
+-    return p0
+-.end method
+-
+ .method public getColorSpaceDescriptionInner()LNu/a$k;
+     .locals 0
+ 
+diff --git a/smali/com/android/camera/features/mode/pro/photo/ProModule.smali b/smali/com/android/camera/features/mode/pro/photo/ProModule.smali
+index 5931ad226e3b942fd0f2b3b886fe932c0d149c90..d8cba1c5aba734a0bdc593bba5a6d26c4684001b 100644
+--- a/smali/com/android/camera/features/mode/pro/photo/ProModule.smali
++++ b/smali/com/android/camera/features/mode/pro/photo/ProModule.smali
+@@ -771,49 +771,6 @@
+     return-void
+ .end method
+ 
+-.method public getAiSceneEnabled()Z
+-    .locals 2
+-
+-    sget-boolean v0, LPe/b;->j:Z
+-
+-    sget-object v0, LPe/b$b;->a:LPe/b;
+-
+-    iget-object v0, v0, LPe/b;->e:L蹈蹄蹆踅蹆蹂踅蹏蹎蹝蹂蹈蹎踅蹈蹄蹆蹆蹄蹅踅蹨蹄蹆蹆蹄蹅;
+-
+-    invoke-virtual {v0}, L蹈蹄蹆踅蹆蹂踅蹏蹎蹝蹂蹈蹎踅蹈蹄蹆蹆蹄蹅踅蹨蹄蹆蹆蹄蹅;->C2()Z
+-
+-    move-result v0
+-
+-    if-eqz v0, :cond_0
+-
+-    invoke-static {}, Lcom/android/camera/data/data/i;->o()I
+-
+-    move-result v0
+-
+-    invoke-static {v0}, Ljava/lang/String;->valueOf(I)Ljava/lang/String;
+-
+-    move-result-object v0
+-
+-    const-string v1, "1"
+-
+-    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+-
+-    move-result v0
+-
+-    if-eqz v0, :cond_0
+-
+-    const/4 p0, 0x1
+-
+-    return p0
+-
+-    :cond_0
+-    invoke-super {p0}, Lcom/android/camera/module/Camera2Module;->getAiSceneEnabled()Z
+-
+-    move-result p0
+-
+-    return p0
+-.end method
+-
+ .method public getCaptureExposureTime()J
+     .locals 6
+ 
+diff --git a/smali/com/android/camera/module/Camera2Module.smali b/smali/com/android/camera/module/Camera2Module.smali
+index 1e4bdc5712523a2425682d234005d2cf91c97cf6..3941539894e362bb08df708b8e27a30460f360b5 100644
+--- a/smali/com/android/camera/module/Camera2Module.smali
++++ b/smali/com/android/camera/module/Camera2Module.smali
+@@ -35818,10 +35818,26 @@
+ 
+     iget-object p1, p1, Ll9/i0;->a:Ll9/j0;
+ 
++    sget-object v0, LPe/b$b;->a:LPe/b;
++
++    iget-object v0, v0, LPe/b;->e:L蹈蹄蹆踅蹆蹂踅蹏蹎蹝蹂蹈蹎踅蹈蹄蹆蹆蹄蹅踅蹨蹄蹆蹆蹄蹅;
++
++    invoke-virtual {v0}, L蹈蹄蹆踅蹆蹂踅蹏蹎蹝蹂蹈蹎踅蹈蹄蹆蹆蹄蹅踅蹨蹄蹆蹆蹄蹅;->C2()Z
++
++    move-result v0
++
++    if-eqz v0, :cond_amethyst
++
++    const/4 v0, 0x0
++
++    goto :goto_amethyst
++
++    :cond_amethyst
+     invoke-static {}, Lcom/android/camera/data/data/i;->o()I
+ 
+     move-result v0
+ 
++    :goto_amethyst
+     iput v0, p1, Ll9/j0;->F3:I
+ 
+     invoke-virtual {p0}, Lcom/android/camera/module/t;->getModuleIndex()I
 diff --git a/smali_classes3/com/mi/device/Amethyst.smali b/smali_classes3/com/mi/device/Amethyst.smali
 index 33ce3a2353b96d957ce15f48b0262b33676922dd..2f11b4b4c11e51a55631a2c3917940d1472914ed 100644
 --- a/smali_classes3/com/mi/device/Amethyst.smali
